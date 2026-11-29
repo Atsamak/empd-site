@@ -87,9 +87,11 @@ async function loadPublicContent() {
   ]);
   for (const result of [posts,resources,gallery,videos]) if (result.error) console.warn('EMPD CMS:',result.error.message);
   const postRows = posts.data || [];
+  const mensongeSeriesPrefix = 'COMMENT VAINCRE LE MENSONGE ?';
+  const regularPostRows = postRows.filter(post => !String(post.title || '').startsWith(mensongeSeriesPrefix));
   const postCard = p => `<article class="publication-card home-publication-card"><div class="publication-content"><span class="eyebrow">${escapeHtml(p.category)} · ${dateLabel(p.published_at || p.created_at)}</span><h3>${escapeHtml(p.title)}</h3>${p.body ? `<p>${escapeHtml(p.body)}</p>` : ''}${mediaPreview(p.image_url, p.image_mime_type || 'image/jpeg')}${p.image_url ? `<a class="btn download-btn" href="${downloadHref(p.image_url)}">Télécharger l’image ⤓</a>` : ''}${mediaPreview(p.attachment_url,p.attachment_mime_type,p.attachment_name)}${p.attachment_url ? `<a class="btn download-btn" href="${downloadHref(p.attachment_url,p.attachment_name)}">Télécharger ${escapeHtml(p.attachment_name || 'la pièce jointe')} ⤓</a>` : ''}</div></article>`;
   const home = $('#home-publication-list');
-  if (home) home.innerHTML = postRows.length ? postRows.slice(0,3).map(postCard).join('') : '<p class="empty-state">Les prochaines publications de l’EMPD apparaîtront ici.</p>';
+  if (home) home.innerHTML = regularPostRows.length ? regularPostRows.slice(0,3).map(postCard).join('') : '<p class="empty-state">Les prochaines publications de l’EMPD apparaîtront ici.</p>';
   const postList = $('#publication-list');
   if (postList) postList.innerHTML = posts.error
     ? '<p class="empty-state">Les publications ne peuvent pas être chargées pour le moment. Réessaie plus tard.</p>'
@@ -121,7 +123,7 @@ async function loadPublicContent() {
       target.prepend(section);
     }
     const list = $('#cms-category-publication-list');
-    const matching = postRows.filter(post => post.category === categoryPage.category);
+    const matching = postRows.filter(post => post.category === categoryPage.category && !String(post.title || '').startsWith(mensongeSeriesPrefix));
     if (list) list.innerHTML = posts.error
       ? '<p class="empty-state">Les publications de cette rubrique sont momentanément indisponibles.</p>'
       : matching.map(postCard).join('') || '<p class="empty-state">Aucune publication dans cette rubrique pour le moment.</p>';
