@@ -3601,3 +3601,14 @@ body:not(.admin-page){background:var(--portal-paper);color:var(--portal-ink)}
  .site-intro-screen{display:none!important}
  .home-category-card>img,.site-intro-skip{transition:none!important}
 }
+
+
+/* Visuel Bible pour les nouvelles publications de l’écran d’accueil */
+.home-publication-card{display:block;padding:0}
+.home-publication-cover{height:175px;position:relative;overflow:hidden;background:#30243a}
+.home-publication-cover>img{display:block;width:100%;height:100%;object-fit:cover;object-position:center 48%;filter:brightness(.78) saturate(.9)}
+.home-publication-cover:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(25,17,32,.08),rgba(25,17,32,.42))}
+.home-publication-new{position:absolute;z-index:1;top:14px;right:14px;padding:7px 14px;border-radius:30px;background:#edf5ff;color:#1d2430;font-size:12px;font-weight:800;letter-spacing:.06em}
+.home-publication-cover-title{position:absolute;z-index:1;inset:0;display:grid;place-items:center;color:#fff;font:700 28px "Playfair Display",serif;letter-spacing:.14em;text-shadow:0 2px 12px rgba(0,0,0,.5)}
+.home-publication-card>.publication-content{padding:20px}
+.home-publication-card .publication-content>.cms-inline-image{margin-top:6px}
