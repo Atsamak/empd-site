@@ -40,8 +40,6 @@ if (!document.querySelector('.admin-page') && !reduceMotion) {
     });
   };
 
-  reveal(document.querySelectorAll(revealSelector));
-
   const heroItems = document.querySelectorAll(
     '.hero-content > .eyebrow, .hero-content > h1, .hero-content > p, .hero-content > .actions, .hero-content > .hero-proof, .hero-seal, .page-hero .eyebrow, .page-hero h1, .page-hero p'
   );
@@ -62,7 +60,7 @@ if (!document.querySelector('.admin-page') && !reduceMotion) {
     }, { threshold: 0.12, rootMargin: '0px 0px -45px 0px' });
     reveal(document.querySelectorAll(revealSelector));
   } else {
-    document.querySelectorAll('.motion-reveal').forEach(element => element.classList.add('is-visible'));
+    reveal(document.querySelectorAll(revealSelector));
   }
 
   const dynamicLists = ['#home-publication-list', '#publication-list', '#managed-resource-list'];
