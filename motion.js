@@ -16,17 +16,29 @@ if (!document.querySelector('.admin-page') && !reduceMotion) {
     '.channel-card',
     '.resource-links > a',
     '.inner-aside',
-    '.home-publications-link'
+    '.home-publications-link',
+    '.home-quicklinks-inner > a',
+    '.home-news-block',
+    '.home-section-title',
+    '.home-featured-verse > *',
+    '.home-category-card',
+    '.home-transmission > *',
+    '.home-sidebar > *',
+    '.home-vision-band .wrap > *'
   ];
 
-  const revealItems = [...new Set(revealSelectors.flatMap(selector =>
-    [...document.querySelectorAll(selector)]
-  ))];
+  const revealSelector = revealSelectors.join(',');
+  let observer;
 
-  revealItems.forEach((element, index) => {
-    element.classList.add('motion-reveal');
-    element.style.setProperty('--motion-delay', `${Math.min(index % 6, 5) * 85}ms`);
-  });
+  const reveal = elements => {
+    [...new Set(elements)].forEach((element, index) => {
+      if (element.classList.contains('motion-reveal')) return;
+      element.classList.add('motion-reveal');
+      element.style.setProperty('--motion-delay', `${Math.min(index % 6, 5) * 75}ms`);
+      if (observer) observer.observe(element);
+      else element.classList.add('is-visible');
+    });
+  };
 
   const heroItems = document.querySelectorAll(
     '.hero-content > .eyebrow, .hero-content > h1, .hero-content > p, .hero-content > .actions, .hero-content > .hero-proof, .hero-seal, .page-hero .eyebrow, .page-hero h1, .page-hero p'
@@ -39,37 +51,54 @@ if (!document.querySelector('.admin-page') && !reduceMotion) {
   root.classList.add('empd-motion-ready');
 
   if ('IntersectionObserver' in window) {
-    const observer = new IntersectionObserver((entries, currentObserver) => {
+    observer = new IntersectionObserver((entries, currentObserver) => {
       entries.forEach(entry => {
         if (!entry.isIntersecting) return;
         entry.target.classList.add('is-visible');
         currentObserver.unobserve(entry.target);
       });
     }, { threshold: 0.12, rootMargin: '0px 0px -45px 0px' });
-
-    revealItems.forEach(element => observer.observe(element));
+    reveal(document.querySelectorAll(revealSelector));
   } else {
-    revealItems.forEach(element => element.classList.add('is-visible'));
+    reveal(document.querySelectorAll(revealSelector));
   }
+
+  const dynamicLists = ['#home-publication-list', '#publication-list', '#managed-resource-list'];
+  dynamicLists.forEach(selector => {
+    const list = document.querySelector(selector);
+    if (!list || !('MutationObserver' in window)) return;
+    const listObserver = new MutationObserver(records => {
+      const added = records.flatMap(record => [...record.addedNodes])
+        .filter(node => node.nodeType === Node.ELEMENT_NODE)
+        .flatMap(node => [
+          ...(node.matches(revealSelector) ? [node] : []),
+          ...node.querySelectorAll(revealSelector)
+        ]);
+      reveal(added);
+    });
+    listObserver.observe(list, { childList: true, subtree: true });
+  });
 
   const progress = document.createElement('div');
   progress.className = 'page-scroll-progress';
   progress.setAttribute('aria-hidden', 'true');
   document.body.append(progress);
 
+  const header = document.querySelector('.header');
   let framePending = false;
-  const updateProgress = () => {
+  const updateScrollEffects = () => {
     const scrollable = document.documentElement.scrollHeight - window.innerHeight;
     const amount = scrollable > 0 ? window.scrollY / scrollable : 0;
     progress.style.transform = `scaleX(${Math.min(1, Math.max(0, amount))})`;
+    header?.classList.toggle('is-scrolled', window.scrollY > 8);
     framePending = false;
   };
 
   window.addEventListener('scroll', () => {
     if (framePending) return;
     framePending = true;
-    window.requestAnimationFrame(updateProgress);
+    window.requestAnimationFrame(updateScrollEffects);
   }, { passive: true });
-  window.addEventListener('resize', updateProgress, { passive: true });
-  updateProgress();
+  window.addEventListener('resize', updateScrollEffects, { passive: true });
+  updateScrollEffects();
 }
