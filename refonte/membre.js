@@ -1,10 +1,12 @@
 import {supabase as client,supabaseConfigured} from '../supabaseClient.js'
 
+import './activite.js'
+import {mountAdmin} from './admin.js'
+const locale=window.schoolLocale
 const el=s=>document.querySelector(s)
 const root=el('#member-root')
-let lang='fr'
-try{lang=localStorage.getItem('empd-langue')==='en'?'en':'fr'}catch{}
-const T=(fr,en)=>lang==='fr'?fr:en
+let lang=locale.active
+const T=(fr,en)=>locale.translate(fr,en,lang)
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const memberPath='/espace-membre.html'
 const callback=location.origin+memberPath
@@ -22,8 +24,8 @@ const labels=()=>({
 function localize(){
  document.documentElement.lang=lang
  document.title=T('Espace membre','Member area')+' · EMPD / GSWG'
- el('#toggleLanguage').innerText=T('EN','FR')
- el('#toggleLanguage').setAttribute('aria-label',T('English','Français'))
+ el('#toggleLanguage').innerHTML=Object.entries(locale.languages).map(([k,v])=>`<option value="${k}" ${k===lang?'selected':''}>${v}</option>`).join('')+'<option value="auto">'+T('Automatique','Automatic')+'</option>'
+ el('#toggleLanguage').setAttribute('aria-label',T('Langue du site','Site language'))
  el('.backHome').textContent=T('Accueil','Home')
  el('#intro').textContent=T('Communauté EMPD','GSWG community')
  el('.portalPhoto h2').textContent=T('École Mondiale de la Parole de Dieu','Global School of the Word of God')
@@ -32,9 +34,8 @@ function localize(){
  el('.initials').innerHTML=T('EMPD<span>GSWG</span>','GSWG<span>EMPD</span>')
 }
 localize()
-el('#toggleLanguage').onclick=()=>{
- lang=T('en','fr')
- try{localStorage.setItem('empd-langue',lang)}catch{}
+el('#toggleLanguage').onchange=e=>{
+ lang=locale.select(e.target.value)
  localize()
  if(signedIn&&recovery)return changePassword()
  if(signedIn||!supabaseConfigured)return start()
@@ -182,9 +183,11 @@ async function profile(user){
  ${button(T('Enregistrer mes préférences','Save preferences'))}</form>`:
  `<p>${T('Votre profil ne peut pas être chargé.','Your profile could not be loaded.')}</p><button class="minor" id="repeat">${T('Réessayer','Retry')}</button>`}
  ${feedback}
- <div class="quick"><a href="/#rencontres">${T('Rencontres','Gatherings')}</a><a href="/#publications">${T('Actualités','News')}</a><a href="/#ressources">${T('Ressources','Resources')}</a></div>
+ <div class="quick">${admin?`<a class="manageLink" href="#gestion">${T('Gérer les membres','Manage members')}</a>`:''}<a href="/#rencontres">${T('Rencontres','Gatherings')}</a><a href="/#publications">${T('Publications','Posts')}</a><a href="/#ressources">${T('Ressources','Resources')}</a></div>
  <div class="accountActions"><button class="minor" id="editPass">${T('Changer le mot de passe','Change password')}</button>
  <button class="btn light" id="signout">${T('Déconnexion','Sign out')}</button></div>`
+ el('#gestion')?.remove()
+ if(admin)mountAdmin(user,el('.portal'))
  if(!profile)return
  el('#profileForm').onsubmit=async e=>{
   e.preventDefault()
@@ -226,7 +229,8 @@ async function start(){
 }
 if(client)client.auth.onAuthStateChange(event=>{
  if(event==='PASSWORD_RECOVERY')recovery=true
- if(event==='SIGNED_OUT'&&signedIn)location.replace('/connexion.html')
+ if(event==='SIGNED_OUT'&&signedIn){el('#gestion')?.remove();root.textContent='';location.replace('/connexion.html')}
 })
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
-start()
+locale.ready.then(code=>{lang=code;localize();return start()})
+

@@ -20,8 +20,8 @@ function download(name,content,type='text/plain;charset=utf-8'){
 }
 function getPref(k,d){try{return localStorage.getItem('empd-'+k)||d}catch(e){return d}}
 function setPref(k,v){try{localStorage.setItem('empd-'+k,v);return true}catch(e){return false}}
-let lang=getPref('langue','fr')==='en'?'en':'fr'
-const t=(fr,en)=>lang==='fr'?fr:en
+let lang=window.schoolLocale.active
+const t=(fr,en)=>window.schoolLocale.translate(fr,en,lang)
 const maps='https://www.google.com/maps/search/?api=1&query=Happi%2C%20Odza%2C%20Yaound%C3%A9%2C%20Cameroun'
 const wa='https://wa.me/237675850699?text='
 const fb='https://www.facebook.com/profile.php?id=61596600937529'
@@ -29,7 +29,7 @@ const routeNames={
  accueil:['Accueil','Home'],ecole:['Notre école','Our school'],enseignements:['Enseignements','Teaching'],
  medias:['Médias','Media'],louange:['Louange et adoration','Praise and worship'],tv:['EMPD TV','GSWG TV'],
  galerie:['Galerie','Gallery'],ressources:['Ressources','Resources'],rencontres:['Rencontres','Gatherings'],contact:['Contact','Contact'],
- studio:['Studio de traduction','Translation studio'],publications:['Actualités','News']
+ studio:['Traduction','Translate'],publications:['Publications','Posts']
 }
 const label=k=>t(...routeNames[k])
 const pages={
@@ -101,14 +101,14 @@ function head(){
  const group=(k,keys)=>`<div class="group"><button type="button" class="dropbtn ${keys.includes(route)?'current':''}" data-action="menu" aria-expanded="false">${label(k)} ${ico('ChevronDown',15)}</button><div class="drop" hidden>${keys.map(id=>`<a href="#${id}">${ico(pages[id][1],18)}${label(id)}</a>`).join('')}</div></div>`
  $('#header').innerHTML=`<div class="wrap bar">${logo()}
  <nav id="nav" aria-label="${t('Navigation principale','Main menu')}">
- ${link('accueil')}${link('ecole')}${link('enseignements')}
- ${group('medias',['tv','louange','galerie','publications'])}
+ ${link('accueil')}${link('ecole')}${link('publications')}
+ ${group('medias',['tv','louange','galerie','enseignements'])}
  ${group('ressources',['ressources','rencontres','studio'])}
  ${link('contact')}
  </nav>
  <div class="utilities">
  <div class="group language"><button type="button" aria-label="${t('Langue du site','Site language')}" class="dropbtn" data-action="menu" aria-expanded="false">${ico('Globe',18)} ${lang.toUpperCase()}${ico('ChevronDown',14)}</button><div class="drop" hidden>
- ${['fr','en'].map(id=>`<button data-action="lang" data-id="${id}">${id==='fr'?'Français':'English'}${id===lang?ico('Check',17):''}</button>`).join('')}</div></div>
+ ${Object.entries(window.schoolLocale.languages).map(([id,name])=>`<button data-action="lang" lang="${id}" data-id="${id}">${name}${id===lang?ico('Check',17):''}</button>`).join('')}<button class="geoMode" data-action="lang" data-id="auto">${t('Automatique','Automatic')}${window.schoolLocale.auto?ico('Check',17):''}</button></div></div>
  ${memberLink()}
  <button class="mobileOnly round burger" data-action="mobile" aria-expanded="false" aria-controls="nav" aria-label="Menu">${ico('Menu',25)}</button></div></div>`
  const col=(title,keys)=>`<div><strong>${title}</strong>${keys.map(link).join('')}</div>`
@@ -119,9 +119,9 @@ function head(){
  <div class="bottomline"><span>© ${new Date().getFullYear()} EMPD · GSWG</span><button data-action="about">${t('Mentions et confidentialité','Information and privacy')}</button></div></div>`
 }
 const slides=()=>[
- ['ecole',t('Apprendre · Comprendre · Transmettre','Learn · Understand · Share'),t('École Mondiale de la','Global School of the'),t('Parole de Dieu','Word of God'),t('Approfondir les Écritures, grandir dans la foi et partager la Parole de Dieu, depuis Yaoundé jusqu’aux nations.','Study the Scriptures, grow in faith and share the Word of God from Yaoundé to the nations.'),'ecole',t('Découvrir l’école','Discover the school'),'BookOpen'],
- ['etude',t('À Happi, Odza · Yaoundé','Happi, Odza · Yaoundé'),t('Étudier la Bible','Study the Bible'),t('ensemble','together'),t('Le jeudi et le vendredi, de 17 h à 18 h, retrouvons-nous au centre EMPD pour approfondir les Écritures.','Join us at the GSWG centre on Thursdays and Fridays from 5 to 6 pm for a closer look at Scripture.'),'contact',t('Préparer ma visite','Plan my visit'),'MapPin'],
- ['aube',t('Bibliothèque biblique','Bible library'),t('La Parole au','The Word in'),t('quotidien','daily life'),t('Lire un passage, le comparer dans plusieurs langues et préparer ses questions pour la prochaine rencontre.','Read a passage, compare it across languages and prepare your questions for our next gathering.'),'ressources',t('Voir les ressources','Explore resources'),'LibraryBig']
+ ['campus',t('Apprendre · Comprendre · Transmettre','Learn · Understand · Share'),t('École Mondiale de la','Global School of the'),t('Parole de Dieu','Word of God'),t('Approfondir les Écritures, grandir dans la foi et partager la Parole de Dieu, depuis Yaoundé jusqu’aux nations.','Study the Scriptures, grow in faith and share the Word of God from Yaoundé to the nations.'),'ecole',t('Découvrir l’école','Discover the school'),'BookOpen'],
+ ['cours',t('À Happi, Odza · Yaoundé','Happi, Odza · Yaoundé'),t('Étudier la Bible','Study the Bible'),t('ensemble','together'),t('Le jeudi et le vendredi, de 17 h à 18 h, retrouvons-nous au centre EMPD pour approfondir les Écritures.','Join us at the GSWG centre on Thursdays and Fridays from 5 to 6 pm for a closer look at Scripture.'),'contact',t('Préparer ma visite','Plan my visit'),'MapPin'],
+ ['horizon',t('Bibliothèque biblique','Bible library'),t('La Parole au','The Word in'),t('quotidien','daily life'),t('Lire un passage, le comparer dans plusieurs langues et préparer ses questions pour la prochaine rencontre.','Read a passage, compare it across languages and prepare your questions for our next gathering.'),'ressources',t('Voir les ressources','Explore resources'),'LibraryBig']
 ]
 function hero(){
  const [img,tag,l1,l2,desc,key,cta,ic]=slides()[slide]
@@ -140,6 +140,7 @@ function home(){
  return `<section id="hero" class="hero" aria-label="${siteName()}">${hero()}</section>
  <section class="wrap discover"><div class="sectionTitle"><h2>${t('Explorer l’EMPD','Explore GSWG')}</h2><span></span></div>
  <div class="tiles">${['enseignements','louange','tv','ressources'].map(tile).join('')}</div></section>
+ <section class="wrap homeRead"><div class="readMark">${ico('AudioLines',29)}</div><div><h3>${t('Publications en plusieurs langues','Multilingual posts')}</h3><p>${t('Lisez les messages de l’école ou écoutez-les dans votre langue.','Read school messages or listen in your language.')}</p></div>${button('publications',t('Voir les publications','View posts'),'BookOpen','green')}</section>
  <section class="soft"><div class="wrap split"><img class="feature" src="media/amis.webp" alt="" loading="lazy"><div>
  <div class="eyebrow">${t('La vie de l’école','School life')}</div>
  <h2>${t('Une école à Yaoundé, ouverte au monde','A school in Yaoundé, open to the world')}</h2>
@@ -163,7 +164,7 @@ function nextMeeting(now=new Date()){
   if(now<end)return {start,end,active:now>=start}
  }
 }
-const dateName=(date,full=true)=>new Intl.DateTimeFormat(t('fr-FR','en-GB'),{weekday:'long',day:'numeric',month:'long',...(full?{year:'numeric'}:{}),timeZone:'Africa/Douala'}).format(date)
+const dateName=(date,full=true)=>new Intl.DateTimeFormat(lang,{weekday:'long',day:'numeric',month:'long',...(full?{year:'numeric'}:{}),timeZone:'Africa/Douala'}).format(date)
 const hours=()=>t('17 h – 18 h','5 pm – 6 pm')
 function meetingPanel(){
  const m=nextMeeting()
@@ -214,7 +215,7 @@ function resources(k){
  }[k]
  return pageHead(k,desc)+`<section class="wrap block"><h2>${ttl}</h2><p>${sub}</p>
  <div class="links">${services[k].map(([name,url,note])=>ext(url,`<span>${name}<small>${note}</small></span>${ico('ChevronRight')}`,'resource',pages[k][1])).join('')}</div></section>`+
- (k==='ressources'?`<section class="soft"><div class="wrap split"><img class="feature" src="media/studio.webp" alt=""><div><div class="eyebrow">${t('Outil facultatif','Optional tool')}</div><h2>${label('studio')}</h2><p>${t('Importez un texte ou un audio, travaillez la traduction passage par passage et enregistrez votre voix.','Import a text or audio file, translate it one passage at a time and record your voice.')}</p>${button('studio',t('Ouvrir le studio','Open studio'),'Languages')}</div></div></section>`:`<section class="wrap block noTop">${meetingPanel()}</section>`)
+ (k==='ressources'?`<section class="soft"><div class="wrap split"><img class="feature" src="media/studio.webp" alt=""><div><div class="eyebrow">${t('Outil facultatif','Optional tool')}</div><h2>${label('studio')}</h2><p>${t('Choisissez un audio ou collez un texte. Écoutez la traduction dans votre langue.','Choose audio or paste text and listen to the translation in your language.')}</p>${button('studio',t('Traduire maintenant','Translate now'),'Languages')}</div></div></section>`:`<section class="wrap block noTop">${meetingPanel()}</section>`)
 }
 function schedule(k){
  const calendarTitle=t('Jeudis et vendredis','Thursdays and Fridays')
@@ -248,7 +249,7 @@ function photo(i){
 function about(){
  modal(`<h2>${t('À propos du site','About this website')}</h2>
  <p>${siteName()} · Happi, Odza, Yaoundé.</p><p>${t('Les images sont des illustrations générées pour le site. Les personnes représentées ne sont pas identifiées comme des membres de l’école.','Images are generated illustrations. The people shown are not identified as members of the school.')}</p>
- <p>${t('L’espace membre utilise Supabase pour la connexion, le profil et vos préférences d’abonnement. La consultation du site est libre.','The member area uses Supabase for sign-in, profiles and subscriptions. The website is open to all.')}</p>
+ <p>${t('Le site sélectionne la langue selon le pays estimé par l’hébergeur ou les préférences du navigateur. Vous pouvez modifier ce choix. Lorsque votre session est ouverte, les administrateurs voient votre dernière connexion et une estimation de votre activité récente. L’espace membre utilise Supabase pour la connexion, le profil et vos préférences d’abonnement. La consultation du site est libre.','The default language follows the country estimated by the host or browser preferences. You can change it. When signed in, administrators see your last sign-in and estimated recent activity. The member area uses Supabase for sign-in, profiles and subscriptions. The website is open to all.')}</p>
  <p>${t('Le navigateur conserve votre choix de langue et vos projets de traduction sur cet appareil. Les outils automatiques téléchargent leurs modèles à la demande. La voix de lecture dépend du navigateur.','Your browser keeps your language and translation projects on this device. Automatic tools download their models on demand. Preview voices depend on your browser.')}</p>
  <p>${t('Les liens externes ouvrent des services indépendants. Un message WhatsApp ne part qu’après votre envoi dans l’application.','External sites operate independently. WhatsApp messages are only sent when you send them in WhatsApp.')}</p>
  <small>© EMPD · GSWG · <a href="media/licence-lucide.txt">Lucide</a></small>`)
@@ -259,16 +260,18 @@ function closeMenus(keep=null,nav=false){
 }
 function render(scroll=true){
  clearInterval(meetTimer)
+ if(typeof resetReader==='function')resetReader()
  if(route==='studio')studioLeave()
  if(box.open)box.close()
- const requested=location.hash.slice(1)||({ 'notre-ecole':'ecole','empd-tv':'tv',index:'accueil'}[location.pathname.split('/').pop().split('.')[0]]||location.pathname.split('/').pop().split('.')[0])
+ const requested=location.hash.slice(1).split('?')[0]||({ 'notre-ecole':'ecole','empd-tv':'tv',index:'accueil'}[location.pathname.split('/').pop().split('.')[0]]||location.pathname.split('/').pop().split('.')[0])
  route=Object.hasOwn(pages,requested)?requested:'accueil'
  if(route!=='accueil')slide=0
  document.documentElement.lang=lang
  document.title=route==='accueil'?brandTitle():label(route)+' · EMPD / GSWG'
  head()
  $('#footer').hidden=route==='studio'
- if(route==='studio'){studioOpen()}
+ if(route==='studio'){quickScreen()}
+ else if(route==='publications'){postScreen()}
  else{
   main.innerHTML=route==='accueil'?home():route==='contact'?contact():route==='galerie'?gallery():['ecole','enseignements'].includes(route)?info(route):services[route]?resources(route):schedule(route)
   if($('.meeting')){const initial=nextMeeting();meetTimer=setInterval(()=>{const m=nextMeeting();if(+m.start!==+initial.start||m.active!==initial.active)render(false)},20000)}
@@ -300,7 +303,7 @@ document.addEventListener('click',e=>{
  if(same?.hash==='#accueil'&&route==='accueil'&&slide!==0)changeSlide(0)
  if(same&&same.hash===location.hash)window.scrollTo({top:0,behavior:'smooth'})
  if(!act)return
- if(act==='lang'){lang=id;setPref('langue',id);render(false)}
+ if(act==='lang'){window.explicitTranslation=route==='publications'&&id!=='auto';lang=window.schoolLocale.select(id);render(false)}
  if(act==='slide'){paused=true;changeSlide(+id,el)}
  if(act==='motion'){paused=!paused;el.blur();armCarousel()}
  if(act==='close')box.close()
@@ -318,5 +321,6 @@ document.addEventListener('touchend',e=>{if(originX==null||!$('#hero'))return
  const dx=e.changedTouches[0].clientX-originX
  if(Math.abs(dx)>80)$$('#hero .pair [data-action=slide]')[dx>0?0:1].click();originX=null},{passive:true})
 window.addEventListener('hashchange',()=>render())
-window.addEventListener('DOMContentLoaded',()=>render())
+window.addEventListener('DOMContentLoaded',async()=>{lang=await window.schoolLocale.ready;render()})
+
 

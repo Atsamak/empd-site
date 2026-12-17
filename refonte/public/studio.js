@@ -3,6 +3,7 @@ const langs={
  fr:['Français','French','fr_FR-tom-medium'], en:['Anglais','English','en_US-joe-medium'],
  es:['Espagnol','Spanish','es_ES-davefx-medium'], pt:['Portugais','Portuguese','pt_BR-faber-medium'],
  de:['Allemand','German','de_DE-thorsten-medium'], it:['Italien','Italian','it_IT-paola-medium'],
+ tr:['Turc','Turkish','tr_TR-fahrettin-medium'],zh:['Chinois','Chinese','zh_CN-huayan-medium'],
  sw:['Swahili','Swahili','sw_CD-lanfrica-medium'],ar:['Arabe','Arabic','ar_JO-kareem-medium']
 }
 function language(code){return t(langs[code][0],langs[code][1])}
@@ -24,7 +25,7 @@ function studioLeave(){stopAudio();cancelJob();if(recording)stopRecording();if(p
 function studioOpen(){
  if(!project){
   main.innerHTML=pageHead('studio',t('Importez un texte ou une prise de voix. Travaillez dans la langue de votre choix, de la première phrase au doublage final.','Start with a text or a voice recording. Work in your chosen language from the first sentence to the final voice-over.'))+
-  `<section class="wrap block"><div class="studioTop"><h2>${t('Mes projets','My projects')}</h2>${ctl('new',t('Nouveau projet','New project'),'Plus','green')}</div>
+  `<section class="wrap block"><div class="studioTop"><h2>${t('Mes projets','My projects')}</h2><button class="btn light" data-quick="simple">${t('Traduction rapide','Quick translation')}</button>${ctl('new',t('Nouveau projet','New project'),'Plus','green')}</div>
   <p class="intro">${t('Vos projets restent dans ce navigateur sur cet appareil.','Your projects are stored in this browser on this device.')}</p>
   ${projects.length?projects.map((p,i)=>`<div class="projectRow"><button data-studio="open" data-n="${i}">${ico('FolderOpen',24)}<span>${esc(p.name)}<small>${language(p.from)} · ${language(p.to)} · ${p.segments.length} segments</small></span></button>${ctl('delete','','Trash2','light',`aria-label="${t('Supprimer','Delete')}" data-n="${i}"`)}</div>`).join(''):
   `<button class="empty" data-studio="new">${ico('AudioLines',42)}<b>${t('Commencer une traduction','Start translating')}</b><span>${t('Ajoutez un audio, un fichier texte ou un passage à traduire.','Add audio, a text file or a passage to translate.')}</span></button>`}
@@ -184,3 +185,4 @@ document.addEventListener('click',async e=>{
   default:await audioAction(a,i)
  }
 })
+
