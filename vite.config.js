@@ -1,19 +1,18 @@
-import { defineConfig } from "vite";
-import { resolve } from "node:path";
+import { defineConfig } from "vite"
+import { resolve } from "node:path"
+import { copyFileSync } from "node:fs"
 
-const root = process.cwd();
-const pages = [
-  "index", "notre-ecole", "enseignements", "louange", "empd-tv",
-  "galerie", "ressources", "publications", "contact", "admin",
-  "connexion", "espace-membre"
-];
-
+const directory = resolve(process.cwd(), 'dist')
+const aliases = ['notre-ecole','enseignements','louange','empd-tv','galerie','ressources','publications','contact','rencontres','studio']
 export default defineConfig({
-  build: {
-    rollupOptions: {
-      input: Object.fromEntries(
-        pages.map((page) => [page, resolve(root, `${page}.html`)])
-      )
+  root:resolve(process.cwd(),'refonte'),
+  publicDir:'public',
+  build:{outDir:directory,emptyOutDir:true},
+  plugins:[{
+    name:'empd-pages-publiques',
+    apply:'build',
+    writeBundle(){
+      for(const page of aliases)copyFileSync(resolve(directory,'index.html'),resolve(directory,page+'.html'))
     }
-  }
-});
+  }]
+})

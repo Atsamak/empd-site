@@ -1,0 +1,70 @@
+.studioTop,.controls,.projectRow,.take,.back,.tabs,.tabs button{display:flex;align-items:center;gap:12px}
+.studioTop,.projectRow{justify-content:space-between}
+.controls,.studioTop{flex-wrap:wrap}
+.intro{margin:14px 0 28px}
+.empty{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;width:100%;border-radius:17px;background:#f6faf7;color:var(--green);padding:62px 20px;border:1.5px dashed #92b5a8}
+.empty:hover{background:#eef7f2}
+.empty b{font:600 1.8rem/1.2 var(--serif)}
+.empty span,.tech{color:var(--gray)}
+.tech{margin:28px 0 0;font-size:.93rem;max-width:78ch}
+.projectRow{border-top:1px solid var(--edge);padding:14px 0}
+.projectRow>button:first-child{display:flex;align-items:center;gap:16px;text-align:left;font-size:1.12rem;font-weight:600;flex:1;overflow-wrap:anywhere;padding:10px 0}
+.projectRow small{font-weight:400}
+.stack,.cols{display:grid;gap:19px;min-width:0}
+.stack{grid-template-columns:minmax(0,1fr)}
+.cols{grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
+#err{color:#9f2800}
+#err:empty{display:none}
+.desk{padding:24px 0 58px;background:#f5f8f6;min-height:calc(100dvh - 78px)}
+.desk .btn,.stack .btn,.projectRow .btn{min-height:42px;padding:10px 16px;font-size:.92rem}
+.desk h1{font-size:clamp(1.95rem,3vw,3rem);margin:6px 0 8px;overflow-wrap:anywhere}
+.desk h2{font-size:1.9rem}
+.back{color:var(--green);font-weight:600}
+.back:hover{text-decoration:underline}
+.desk>.wrap>.studioTop+.studioTop{margin:20px 0}
+.tabs{gap:24px;border-bottom:1px solid #cad8d0;margin:14px 0 24px;overflow:auto}
+.tabs button{flex:none;border-bottom:3px solid transparent;padding:14px 0;font-weight:600;color:var(--gray);font-size:.97rem}
+.tabs button.selected{border-color:var(--green);color:var(--green)}
+.workgrid{display:grid;grid-template-columns:minmax(220px,23%) minmax(0,1fr);align-items:start;gap:22px}
+.sheet,.side{padding:clamp(18px,2vw,36px);background:white;border-radius:15px;border:1px solid var(--edge)}
+.side{padding:14px;display:grid;gap:14px}
+.side>.btn{width:100%}
+.seglist{display:grid;max-height:62vh;overflow:auto;position:relative;gap:4px}
+.seglist button{text-align:left;padding:10px 13px;border-radius:8px;font-size:.925rem;overflow-wrap:anywhere}
+.seglist button.chosen{background:#e1f1e9;color:var(--green)}
+.seglist button:hover{background:#edf5f0}
+.seglist small{margin-top:5px}
+.studioTop select{width:auto;background-color:#f1f7f3;border-color:transparent;font-size:.93rem;padding-block:7px}
+#stats{display:grid;gap:6px;font-size:.94rem}
+progress{accent-color:var(--green);height:9px}
+.notes{border-block:1px solid var(--edge)}
+.notes>.cols,.notes>label{margin-bottom:16px}
+.takes h3{margin-bottom:16px}
+.take{margin-top:16px;padding:12px 0;border-top:1px solid var(--edge);flex-wrap:wrap}
+.take span,.sourcePlayer span,.log{overflow-wrap:anywhere}
+.take audio{flex:1;min-width:180px}
+.sourcePlayer{display:grid;gap:12px;background:var(--soft);padding:15px;border-radius:10px;min-width:0}
+.sourcePlayer audio{width:100%;height:42px}
+.bounds{max-width:365px}
+.log{padding:15px 0;border-top:1px solid var(--edge)}
+.log small{margin-bottom:7px}
+#progress{overflow-wrap:anywhere}
+@media(max-width:850px){
+ .workgrid{grid-template-columns:minmax(0,1fr)}
+ .side{grid-template-columns:minmax(0,1fr) auto;align-items:center}
+ .seglist{grid-column:1/-1;grid-row:2;display:flex;max-height:165px}
+ .seglist button{width:165px;flex:none}
+ .tabs{gap:18px}.tabs button{font-size:.88rem;gap:6px}
+ .projectRow>button:first-child{font-size:1rem}
+ .studioTop .btn{padding:9px 13px;font-size:.9rem}
+}
+@media(max-width:590px){
+ .cols:not(.bounds){grid-template-columns:minmax(0,1fr)}
+ .desk>.wrap{width:93%}.stack{gap:15px}.controls{gap:8px}
+ .desk .btn,.stack .btn{padding:9px 12px;font-size:.88rem}
+ .sheet .studioTop select{max-width:146px}
+ .sourcePlayer{padding:11px}
+ .side{padding:10px}.seglist button{width:140px}
+ .tabs button{padding-block:10px}
+ .take audio{width:100%}
+}

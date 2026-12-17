@@ -1,0 +1,254 @@
+'use strict'
+const $ = selector=>document.querySelector(selector)
+const $$ = selector=>Array.from(document.querySelectorAll(selector))
+const esc = value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
+const ico=(name,size=20)=>`<svg width="${size}" height="${size}" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name]||''}</svg>`
+const box=$('#dialog')
+const main=$('#main')
+let toastTimer
+function toast(copy){$('#toast').textContent=copy;$('#toast').classList.add('on');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').classList.remove('on'),4700)}
+function modal(html,cls=''){
+ box.className=cls
+ box.innerHTML=`<button type="button" class="round close" aria-label="${t('Fermer','Close')}" data-action="close">${ico('X')}</button>${html}`
+ if(!box.open)box.showModal()
+}
+function download(name,content,type='text/plain;charset=utf-8'){
+ const a=document.createElement('a')
+ const url=URL.createObjectURL(content instanceof Blob?content:new Blob([content],{type}))
+ a.href=url;a.download=name;document.body.append(a);a.click();a.remove()
+ setTimeout(()=>URL.revokeObjectURL(url),30000)
+}
+function getPref(k,d){try{return localStorage.getItem('empd-'+k)||d}catch(e){return d}}
+function setPref(k,v){try{localStorage.setItem('empd-'+k,v);return true}catch(e){return false}}
+let lang=getPref('langue','fr')==='en'?'en':'fr'
+const t=(fr,en)=>lang==='fr'?fr:en
+const maps='https://www.google.com/maps/search/?api=1&query=Happi%2C%20Odza%2C%20Yaound%C3%A9%2C%20Cameroun'
+const wa='https://wa.me/237675850699?text='
+const fb='https://www.facebook.com/profile.php?id=61596600937529'
+const routeNames={
+ accueil:['Accueil','Home'],ecole:['Notre école','Our school'],enseignements:['Enseignements','Teaching'],
+ medias:['Médias','Media'],louange:['Louange et adoration','Praise and worship'],tv:['EMPD TV','EMPD TV'],
+ galerie:['Galerie','Gallery'],ressources:['Ressources','Resources'],rencontres:['Rencontres','Gatherings'],contact:['Contact','Contact'],
+ studio:['Studio de traduction','Translation studio'],publications:['Actualités','News']
+}
+const label=k=>t(...routeNames[k])
+const pages={
+ ecole:['amis','Users'],enseignements:['bible','BookOpen'],louange:['louange','Music'],tv:['tv','MonitorPlay'],galerie:['amis','Images'],ressources:['etude','LibraryBig'],rencontres:['etude','CalendarDays'],contact:['amis','MapPin'],studio:['studio','Languages'],publications:['aube','Newspaper']
+}
+const siteName=()=>t('École Mondiale de la Parole de Dieu','World School of the Word of God')
+const logo=()=>`<a href="#accueil" class="logo" aria-label="${siteName()}"><img src="media/signe.svg" width="56" height="49" alt="">EMPD</a>`
+const ext=(url,txt,cls='',ic='')=>`<a href="${esc(url)}" target="_blank" rel="noopener noreferrer" class="${cls}">${ic?ico(ic):''}${txt}</a>`
+const whLink=()=>wa+encodeURIComponent(t('Bonjour EMPD, je souhaite avoir des informations sur les rencontres de l’école.','Hello EMPD, I would like to learn more about your gatherings.'))
+const button=(k,txt=label(k),ic='',cls='green')=>`<a href="#${k}" class="btn ${cls}">${ic?ico(ic):''}${txt}</a>`
+let route='accueil',slide=0,meetTimer
+function head(){
+ const link=k=>`<a href="#${k}" ${route===k?'aria-current="page"':''}>${label(k)}</a>`
+ const group=(k,keys)=>`<div class="group"><button type="button" class="dropbtn ${keys.includes(route)?'current':''}" data-action="menu" aria-expanded="false">${label(k)} ${ico('ChevronDown',15)}</button><div class="drop" hidden>${keys.map(id=>`<a href="#${id}">${ico(pages[id][1],18)}${label(id)}</a>`).join('')}</div></div>`
+ $('#header').innerHTML=`<div class="wrap bar">${logo()}
+ <nav id="nav" aria-label="${t('Navigation principale','Main menu')}">
+ ${link('accueil')}${link('ecole')}${link('enseignements')}
+ ${group('medias',['tv','louange','galerie','publications'])}
+ ${group('ressources',['ressources','rencontres','studio'])}
+ <a class="mobileOnly" href="#contact">${label('contact')}</a>
+ </nav>
+ <div class="utilities">
+ <div class="group language"><button type="button" aria-label="${t('Langue du site','Site language')}" class="dropbtn" data-action="menu" aria-expanded="false">${ico('Globe',18)} ${lang.toUpperCase()}${ico('ChevronDown',14)}</button><div class="drop" hidden>
+ ${['fr','en'].map(id=>`<button data-action="lang" data-id="${id}">${id==='fr'?'Français':'English'}${id===lang?ico('Check',17):''}</button>`).join('')}</div></div>
+ ${button('contact',t('Nous contacter','Contact us'))}
+ <button class="mobileOnly round burger" data-action="mobile" aria-expanded="false" aria-controls="nav" aria-label="Menu">${ico('Menu',25)}</button></div></div>`
+ const col=(title,keys)=>`<div><strong>${title}</strong>${keys.map(link).join('')}</div>`
+ $('#footer').innerHTML=`<div class="wrap"><div class="footrow"><div>${logo()}<p>${siteName()}<br>Happi, Odza · Yaoundé, ${t('Cameroun','Cameroon')}</p></div>
+ ${col(t('L’école','School'),['ecole','rencontres','publications','contact'])}
+ ${col(t('Découvrir','Explore'),['enseignements','tv','louange','galerie'])}
+ <div><strong>${label('ressources')}</strong>${link('ressources')}${link('studio')}${ext(whLink(),'WhatsApp')}${ext(fb,'Facebook')}</div></div>
+ <div class="bottomline"><span>© ${new Date().getFullYear()} EMPD</span><button data-action="about">${t('Mentions et confidentialité','Information and privacy')}</button></div></div>`
+}
+const slides=()=>[
+ ['ecole',t('Apprendre · Comprendre · Transmettre','Learn · Understand · Share'),t('École Mondiale de la','World School of the'),t('Parole de Dieu','Word of God'),t('Approfondir les Écritures, grandir dans la foi et partager la Parole de Dieu, depuis Yaoundé jusqu’aux nations.','Study the Scriptures, grow in faith and share the Word of God from Yaoundé to the nations.'),'ecole',t('Découvrir l’école','Discover the school'),'BookOpen'],
+ ['etude',t('À Happi, Odza · Yaoundé','Happi, Odza · Yaoundé'),t('Étudier la Bible','Study the Bible'),t('ensemble','together'),t('Le jeudi et le vendredi, de 17 h à 18 h, retrouvons-nous au centre EMPD pour approfondir les Écritures.','Join us at the EMPD centre on Thursdays and Fridays from 5 to 6 pm for a closer look at Scripture.'),'contact',t('Préparer ma visite','Plan my visit'),'MapPin'],
+ ['aube',t('Bibliothèque biblique','Bible library'),t('La Parole au','The Word in'),t('quotidien','daily life'),t('Lire un passage, le comparer dans plusieurs langues et préparer ses questions pour la prochaine rencontre.','Read a passage, compare it across languages and prepare your questions for our next gathering.'),'ressources',t('Voir les ressources','Explore resources'),'LibraryBig']
+]
+function hero(){
+ const [img,tag,l1,l2,desc,key,cta,ic]=slides()[slide]
+ return `<div class="wall wall${slide}"><img src="media/${img}.webp" alt="" fetchpriority="high"></div>
+ <div class="wrap heroInner"><div class="heroCopy" aria-live="polite"><div class="eyebrow">${tag}</div>
+ <h1>${l1}<br><em>${l2}</em></h1><p>${desc}</p>
+ <div class="actions">${button(key,cta,ic,'gold')}${button('rencontres',t('Nos rencontres','Our gatherings'),'CalendarDays','outline')}</div></div>
+ <div class="heroControls"><div class="points">${slides().map((s,i)=>`<button data-action="slide" data-id="${i}" aria-label="${s[2]} ${s[3]}" aria-pressed="${slide===i}"></button>`).join('')}</div>
+ <div class="pair">${[-1,1].map(i=>`<button class="round" data-action="slide" data-id="${(slide+i+3)%3}" aria-label="${i===1?t('Image suivante','Next slide'):t('Image précédente','Previous slide')}">${ico(i===1?'ChevronRight':'ChevronLeft',22)}</button>`).join('')}</div></div></div>`
+}
+function tile(k){
+ const [image,ic]=pages[k]
+ return `<a class="tile" href="#${k}"><img src="media/${image}.webp" alt=""><div><span class="tileIcon">${ico(ic,23)}</span><h3>${k==='louange'?t('Louange & adoration','Praise & worship'):label(k)}</h3></div></a>`
+}
+function home(){
+ return `<section id="hero" class="hero" aria-label="${siteName()}">${hero()}</section>
+ <section class="wrap discover"><div class="sectionTitle"><h2>${t('Explorer l’EMPD','Explore EMPD')}</h2><span></span></div>
+ <div class="tiles">${['enseignements','louange','tv','ressources'].map(tile).join('')}</div></section>
+ <section class="soft"><div class="wrap split"><img class="feature" src="media/amis.webp" alt="" loading="lazy"><div>
+ <div class="eyebrow">${t('La vie de l’école','School life')}</div>
+ <h2>${t('Une école à Yaoundé, ouverte au monde','A school in Yaoundé, open to the world')}</h2>
+ <p>${t('À Happi, dans le quartier d’Odza, nous nous retrouvons chaque semaine pour étudier la Bible. Chacun peut venir avec ses questions et prendre part aux échanges.','In Happi, in the Odza neighbourhood, we meet every week to study the Bible. Bring your questions and take part in the conversation.')}</p>
+ ${button('ecole',t('Connaître notre mission','Our mission'),'BookOpen')}</div></div></section>
+ <section class="wrap block">${meetingPanel()}</section>`
+}
+function nextMeeting(now=new Date()){
+ const d=new Date(now.getTime()+3600000)
+ for(let i=0;i<8;i++){
+  const start=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()+i,16))
+  if(![4,5].includes(start.getUTCDay())) continue
+  const end=new Date(+start+3600000)
+  if(now<end)return {start,end,active:now>=start}
+ }
+}
+const dateName=(date,full=true)=>new Intl.DateTimeFormat(t('fr-FR','en-GB'),{weekday:'long',day:'numeric',month:'long',...(full?{year:'numeric'}:{}),timeZone:'Africa/Douala'}).format(date)
+const hours=()=>t('17 h – 18 h','5 pm – 6 pm')
+function meetingPanel(){
+ const m=nextMeeting()
+ return `<div class="meeting"><div class="meetText"><div class="eyebrow">${m.active?t('Rencontre en cours','Happening now'):t('Prochaine rencontre','Next gathering')}</div>
+ <h2>${dateName(m.start,false)}</h2><p>${ico('Clock3',18)}${hours()} · ${t('Heure du Cameroun','Cameroon time')}</p><p>${ico('MapPin',18)}${t('Centre EMPD, Happi, Odza, Yaoundé','EMPD Centre, Happi, Odza, Yaoundé')}</p></div>
+ <div class="actions">${route==='rencontres'?`<button data-action="calendar" class="btn gold">${ico('CalendarDays')}${t('Ajouter au calendrier','Add to calendar')}</button>`:button('rencontres',t('Voir le programme','View schedule'),'CalendarDays','gold')}
+ ${ext(maps,t('Itinéraire','Directions'),'btn outline','MapPin')}</div></div>`
+}
+function calendar(i=0){
+ const m=upcoming()[i]
+ const iso=d=>d.toISOString().replace(/[-:]/g,'').split('.')[0]+'Z'
+ download('EMPD-'+iso(m.start).slice(0,8)+'.ics',['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//EMPD//Rencontres//FR','BEGIN:VEVENT','UID:'+iso(m.start)+'-rencontre@empd-site.vercel.app','DTSTAMP:'+iso(new Date()),'DTSTART:'+iso(m.start),'DTEND:'+iso(m.end),'SUMMARY:'+t('Rencontre biblique EMPD','EMPD Bible gathering'),'LOCATION:Centre EMPD - Happi - Odza - Yaoundé','END:VEVENT','END:VCALENDAR',''].join('\r\n'),'text/calendar;charset=utf-8')
+}
+function upcoming(){
+ let list=[nextMeeting()]
+ for(let i=1;i<5;i++)list.push(nextMeeting(list.at(-1).end))
+ return list
+}
+function pageHead(k,desc,title=label(k)){
+ return `<section class="pageHead"><img src="media/${pages[k][0]}.webp" alt=""><div class="wrap"><div class="crumb"><a href="#accueil">${label('accueil')}</a>${ico('ChevronRight',16)} ${label(k)}</div><h1>${title}</h1><p>${desc}</p></div></section>`
+}
+function detail(items){return `<div class="details">${items.map(([k,p])=>`<details><summary>${k}${ico('Plus')}</summary><p>${p}</p></details>`).join('')}</div>`}
+function info(k){
+ const school=k==='ecole'
+ return pageHead(k,school?t('L’École Mondiale de la Parole de Dieu a été fondée à Yaoundé par Mendo Paulin, qui en est le responsable.','Mendo Paulin founded the World School of the Word of God in Yaoundé and leads the school.'):t('Des études bibliques et des rencontres pour apprendre à lire les Écritures et les mettre en pratique.','Bible studies and gatherings to explore the Scriptures and put them into practice.'))+
+ `<section class="wrap split"><div><div class="eyebrow">${school?t('Notre mission','Our mission'):t('Se former','Study with us')}</div><h2>${school?t('Transmettre la Parole de Dieu','Sharing the Word of God'):t('Comment se déroule une étude ?','What happens at a Bible study?')}</h2>
+ <p>${school?t('Depuis Yaoundé, l’EMPD accompagne celles et ceux qui veulent comprendre la Bible et en parler autour d’eux. L’étude en groupe se prolonge par la lecture personnelle, dans sa propre langue.','Based in Yaoundé, EMPD helps people understand the Bible and share it with others. Group study continues through personal reading in your own language.'):t('Avant la rencontre, choisissez un passage et notez vos questions. Au centre, nous le relisons ensemble en prenant le temps de situer les mots dans leur contexte.','Choose a passage and write down your questions before the gathering. At the centre, we read it together and consider the words in context.')}</p>
+ ${detail(school?[
+ [t('Notre vision','Our vision'),t('Relier les personnes qui étudient la Bible au Cameroun et à l’étranger. Les ressources en ligne rendent cette démarche accessible au-delà de Yaoundé.','Connect Bible students in Cameroon and abroad. Online resources extend learning beyond Yaoundé.')],
+ [t('Notre fondement','Our foundation'),t('L’annonce de la Bonne Nouvelle du Royaume à toutes les nations, selon Matthieu 24.14, inspire la mission de l’école.','The school’s mission draws on Matthew 24:14 and the call to share the good news of the Kingdom with all nations.')],
+ [t('Une première visite','Your first visit'),t('Retrouvez-nous le jeudi ou le vendredi, de 17 h à 18 h à Happi, Odza. Vous pouvez contacter le centre pour préciser votre itinéraire.','Meet us on Thursday or Friday, from 5 to 6 pm in Happi, Odza. Contact the centre if you need directions.')]]:[
+ [t('Lire dans son contexte','Read in context'),t('Repérez qui parle, à qui le texte s’adresse et ce qui précède le passage. Comparez deux traductions du même chapitre.','Identify the speaker, audience and preceding events. Compare two translations of the same chapter.')],
+ [t('Préparer ses questions','Prepare questions'),t('Notez un mot difficile et une idée à éclaircir. Apportez les références exactes pour les retrouver pendant la rencontre.','Write down a difficult word or an idea to clarify. Bring the references so you can find them during the gathering.')],
+ [t('Poursuivre chez soi','Continue at home'),t('Reprenez vos notes après la rencontre. Choisissez une application concrète à essayer dans la semaine.','Review your notes after the gathering. Choose one practical step for the week ahead.')]])}
+ <div class="actions">${button('rencontres',t('Nos rencontres','Our gatherings'),'CalendarDays')}${button(school?'contact':'ressources',school?t('Nous écrire','Contact us'):label('ressources'),'','light')}</div></div>
+ <img loading="lazy" src="media/${school?'etude':'priere'}.webp" class="feature tall" alt=""></section>`
+}
+const services={
+ tv:[['EMCI TV','https://emcitv.com/','Français'],['GOD TV','https://www.god.tv/','English'],['TBN','https://www.tbn.org/','English'],['Daystar','https://daystar.com/live','English']],
+ louange:[['Bethel Music','https://www.youtube.com/@BethelMusic','YouTube'],['Hillsong Worship','https://www.youtube.com/@hillsongworship','YouTube'],['Elevation Worship','https://www.youtube.com/@elevationworship','YouTube'],['Maverick City Music','https://www.youtube.com/@MaverickCityMusic','YouTube']],
+ ressources:[['Bible.com','https://www.bible.com/','Bible'],['Bible Gateway','https://www.biblegateway.com/','Bible'],['Bible Hub','https://biblehub.com/','English'],['TopBible','https://topbible.topchretien.com/','Français']]
+}
+function resources(k){
+ let [desc,ttl,sub]={
+  tv:[t('Des chaînes chrétiennes à regarder depuis le Cameroun et à l’étranger.','Christian channels to watch from Cameroon and around the world.'),t('Chaînes à découvrir','Explore channels'),t('Les programmes s’ouvrent sur les sites de leurs diffuseurs.','Watch programmes directly on each broadcaster’s website.')],
+  louange:[t('Des moments de prière et de louange, à vivre ensemble et à poursuivre chez soi.','Times of worship and prayer to share together and continue at home.'),t('Sélection de chaînes','Selected channels'),t('Retrouvez ces groupes sur leurs chaînes YouTube.','Explore these groups on their YouTube channels.')],
+  ressources:[t('Étudier les Écritures dans plusieurs langues et préparer une rencontre biblique.','Study Scripture in several languages and prepare for a Bible gathering.'),t('Bibles et outils d’étude','Bibles and study tools'),t('Consultez les textes, comparez les versions et approfondissez le sens des mots sur ces sites externes.','Read passages, compare versions and look up words on these external websites.')]
+ }[k]
+ return pageHead(k,desc)+`<section class="wrap block"><h2>${ttl}</h2><p>${sub}</p>
+ <div class="links">${services[k].map(([name,url,note])=>ext(url,`<span>${name}<small>${note}</small></span>${ico('ChevronRight')}`,'resource',pages[k][1])).join('')}</div></section>`+
+ (k==='ressources'?`<section class="soft"><div class="wrap split"><img class="feature" src="media/studio.webp" alt=""><div><div class="eyebrow">${t('Outil facultatif','Optional tool')}</div><h2>${label('studio')}</h2><p>${t('Importez un texte ou un audio, travaillez la traduction passage par passage et enregistrez votre voix.','Import a text or audio file, translate it one passage at a time and record your voice.')}</p>${button('studio',t('Ouvrir le studio','Open studio'),'Languages')}</div></div></section>`:`<section class="wrap block noTop">${meetingPanel()}</section>`)
+}
+function schedule(k){
+ const calendarTitle=t('Jeudis et vendredis','Thursdays and Fridays')
+ return pageHead(k,t('Chaque jeudi et chaque vendredi, de 17 h à 18 h au centre EMPD de Happi, à Odza.','Every Thursday and Friday from 5 to 6 pm at the EMPD centre in Happi, Odza.'),k==='rencontres'?t('Nos rencontres','Our gatherings'):t('La vie de l’école','School news'))+
+ `<section class="wrap block">${meetingPanel()}<div class="dates"><h2>${calendarTitle}</h2><p>${t('Les heures indiquées sont celles de Yaoundé (UTC+1).','All times are local to Yaoundé (UTC+1).')}</p>
+ ${upcoming().map((m,i)=>`<div class="dateRow"><b>${dateName(m.start)}</b><span>${hours()}</span><button class="btn light" data-action="calendar" data-id="${i}">${ico('CalendarDays',19)}${t('Ajouter au calendrier','Add to calendar')}</button></div>`).join('')}</div>
+ <div class="actions">${ext(fb,t('Les nouvelles sur Facebook','News on Facebook'),'btn green','Newspaper')}${button('contact',t('Contacter le centre','Contact the centre'),'MessageCircle','light')}</div>
+ </section>`
+}
+function contact(){
+ return pageHead('contact',t('Une question sur les rencontres ou un itinéraire à préciser ? Le centre EMPD vous accueille à Happi, dans le quartier d’Odza à Yaoundé.','Have a question about a gathering or need directions? Visit us in Happi, in the Odza neighbourhood of Yaoundé.'),t('Nous contacter','Contact us'))+
+ `<section class="wrap split contact"><div><div class="eyebrow">Yaoundé · ${t('Cameroun','Cameroon')}</div><h2>${t('Venir au centre','Visit the centre')}</h2>
+ <p>${ico('MapPin')}Happi, Odza, Yaoundé</p><p>${ico('Clock3')}${t('Jeudi et vendredi, de 17 h à 18 h','Thursdays and Fridays, 5 to 6 pm')}</p>
+ <p>${ico('Phone')}<a href="tel:+237675850699">+237 675 85 06 99</a></p>
+ <div class="actions">${ext(maps,t('Voir sur la carte','Open map'),'btn green','MapPin')}${ext(fb,'Facebook','btn light')}</div></div>
+ <form class="panel" id="contactForm"><h2>${t('Écrire sur WhatsApp','Message on WhatsApp')}</h2>
+ <label>${t('Votre nom','Your name')}<input name="name" maxlength="70" autocomplete="name" required></label>
+ <label>${t('Votre message','Your message')}<textarea name="message" maxlength="1400" rows="4" required>${esc(t('Bonjour, je souhaite participer à une rencontre de l’EMPD.','Hello, I would like to attend an EMPD gathering.'))}</textarea></label>
+ <button type="submit" class="btn green">${ico('MessageCircle')}${t('Ouvrir WhatsApp','Open WhatsApp')}</button><small>${t('Relisez et envoyez votre message dans WhatsApp.','Review and send your message in WhatsApp.')}</small></form></section>`
+}
+function pictures(){return [
+ ['ecole',t('Lire ensemble','Reading together')],['etude',t('Étude en groupe','Group study')],['amis',t('La communauté','Community')],['louange',label('louange')],['bible',t('Les Écritures','Scripture')],['priere',t('Un temps de prière','A moment of prayer')]
+]}
+function gallery(){
+ return pageHead('galerie',t('Des illustrations créées pour évoquer les temps forts de la vie de l’école. Elles ne représentent pas des événements réels de l’EMPD.','Illustrations created to evoke the life of the school. These are not photographs of actual EMPD events.'))+`<section class="wrap block gallery">${pictures().map(([key,name],i)=>`<button data-action="photo" data-id="${i}"><img src="media/${key}.webp" alt=""><span>${name}</span></button>`).join('')}</section>`
+}
+function photo(i){
+ const pics=pictures(),[key,name]=pics[i]
+ modal(`<img src="media/${key}.webp" alt="${name}"><div class="photofoot"><button data-action="photo" data-id="${(i+pics.length-1)%pics.length}" class="round" aria-label="${t('Précédente','Previous')}">${ico('ChevronLeft')}</button><b>${name}</b><button data-action="photo" class="round" aria-label="${t('Suivante','Next')}" data-id="${(i+1)%pics.length}">${ico('ChevronRight')}</button></div>`,'photo')
+}
+function about(){
+ modal(`<h2>${t('À propos du site','About this website')}</h2>
+ <p>${siteName()} · Happi, Odza, Yaoundé.</p><p>${t('Les images sont des illustrations générées pour cette maquette. Les personnes représentées ne sont pas identifiées comme des membres de l’école.','Images are generated illustrations. The people shown are not identified as members of the school.')}</p>
+ <p>${t('Le navigateur conserve votre choix de langue et vos projets de traduction sur cet appareil. Les outils automatiques téléchargent leurs modèles à la demande. La voix de lecture dépend du navigateur.','Your browser keeps your language and translation projects on this device. Automatic tools download their models on demand. Preview voices depend on your browser.')}</p>
+ <p>${t('Les liens externes ouvrent des services indépendants. Un message WhatsApp ne part qu’après votre envoi dans l’application.','External sites operate independently. WhatsApp messages are only sent when you send them in WhatsApp.')}</p>
+ <small>© EMPD · <a href="media/licence-lucide.txt">Lucide</a></small>`)
+}
+function closeMenus(keep=null,nav=false){
+ $$('.group').forEach(g=>{if(g!==keep){g.querySelector('.dropbtn').setAttribute('aria-expanded','false');g.querySelector('.drop').hidden=true}})
+ if(!nav){$('#nav').classList.remove('open');$('.burger').setAttribute('aria-expanded','false')}
+}
+function render(scroll=true){
+ clearInterval(meetTimer)
+ if(route==='studio')studioLeave()
+ if(box.open)box.close()
+ const requested=location.hash.slice(1)||({ 'notre-ecole':'ecole','empd-tv':'tv',index:'accueil'}[location.pathname.split('/').pop().split('.')[0]]||location.pathname.split('/').pop().split('.')[0])
+ route=Object.hasOwn(pages,requested)?requested:'accueil'
+ document.documentElement.lang=lang
+ document.title=route==='accueil'?'EMPD — '+siteName():label(route)+' · EMPD'
+ head()
+ $('#footer').hidden=route==='studio'
+ if(route==='studio'){studioOpen()}
+ else{
+  main.innerHTML=route==='accueil'?home():route==='contact'?contact():route==='galerie'?gallery():['ecole','enseignements'].includes(route)?info(route):services[route]?resources(route):schedule(route)
+  if($('.meeting')){const initial=nextMeeting();meetTimer=setInterval(()=>{const m=nextMeeting();if(+m.start!==+initial.start||m.active!==initial.active)render(false)},20000)}
+ }
+ if(scroll)window.scrollTo(0,0)
+}
+document.addEventListener('submit',e=>{
+ if(e.target.id!=='contactForm')return
+ e.preventDefault()
+ const f=new FormData(e.target)
+ if(!f.get('name').trim()||!f.get('message').trim())return toast(t('Renseignez le nom et le message.','Enter a name and a message.'))
+ window.open(wa+encodeURIComponent(f.get('message').trim()+'\n'+f.get('name').trim()),'_blank','noopener,noreferrer')
+})
+document.addEventListener('click',e=>{
+ const el=e.target.closest('[data-action]'),act=el?.dataset.action,id=el?.dataset.id
+ if(act==='menu'){
+  const g=el.closest('.group'),opened=el.getAttribute('aria-expanded')==='true'
+  closeMenus(g,!!g.closest('#nav'))
+  el.setAttribute('aria-expanded',String(!opened));g.querySelector('.drop').hidden=opened;return
+ }
+ if(act==='mobile'){
+  closeMenus(null,true)
+  el.setAttribute('aria-expanded',String($('#nav').classList.toggle('open')));return
+ }
+ closeMenus()
+ if(e.target===box&&e.clientX>=0){const b=box.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)box.close()}
+ const same=e.target.closest('a[href^="#"]')
+ if(same&&same.hash===location.hash)window.scrollTo({top:0,behavior:'smooth'})
+ if(!act)return
+ if(act==='lang'){lang=id;setPref('langue',id);render(false)}
+ if(act==='slide'){slide=+id;$('#hero').innerHTML=hero();$('#hero .points button[aria-pressed=true]')?.focus({preventScroll:true})}
+ if(act==='close')box.close()
+ if(act==='photo')photo(+id)
+ if(act==='calendar')calendar(+(id||0))
+ if(act==='about')about()
+})
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape')closeMenus()
+ if(box.open&&box.classList.contains('photo')&&['ArrowRight','ArrowLeft'].includes(e.key))$$('.photofoot button')[e.key==='ArrowRight'?1:0].click()
+})
+let originX
+document.addEventListener('touchstart',e=>{originX=e.target.closest('#hero')?e.changedTouches[0].clientX:null},{passive:true})
+document.addEventListener('touchend',e=>{if(originX==null||!$('#hero'))return
+ const dx=e.changedTouches[0].clientX-originX
+ if(Math.abs(dx)>80)$$('#hero .pair button')[dx>0?0:1].click();originX=null},{passive:true})
+window.addEventListener('hashchange',()=>render())
+window.addEventListener('DOMContentLoaded',()=>render())
