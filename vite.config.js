@@ -6,8 +6,9 @@ const directory = resolve(process.cwd(), 'dist')
 const aliases = ['notre-ecole','enseignements','louange','empd-tv','galerie','ressources','publications','contact','rencontres','studio']
 export default defineConfig({
   root:resolve(process.cwd(),'refonte'),
+  envDir:process.cwd(),
   publicDir:'public',
-  build:{outDir:directory,emptyOutDir:true},
+  build:{outDir:directory,emptyOutDir:true,rollupOptions:{input:Object.fromEntries(['index','connexion','espace-membre'].map(page=>[page,resolve(process.cwd(),'refonte',page+'.html')]))}},
   plugins:[{
     name:'empd-pages-publiques',
     apply:'build',
@@ -16,3 +17,4 @@ export default defineConfig({
     }
   }]
 })
+
