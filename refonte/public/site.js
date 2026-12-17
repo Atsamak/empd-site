@@ -225,12 +225,20 @@ function schedule(k){
  <div class="actions">${ext(fb,t('Les nouvelles sur Facebook','News on Facebook'),'btn green','Newspaper')}${button('contact',t('Contacter le centre','Contact the centre'),'MessageCircle','light')}</div>
  </section>`
 }
+function siteSearch(){
+ modal(`<h2>${t('Rechercher sur le site','Search the site')}</h2><form id="siteSearchForm"><label>${t('Recherche','Search')}<input id="siteSearchInput" type="search" autocomplete="off"></label></form><div id="siteSearchResults" class="links"></div>`)
+ const input=$('#siteSearchInput'), results=$('#siteSearchResults')
+ const normalize=v=>v.normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase()
+ const entries=Object.keys(pages).map(k=>({k,title:label(k),body:k==='publications'?t('Messages audio textes prédications','Messages audio text sermons'):k==='tv'?'YouTube vidéo video':k==='contact'?'WhatsApp Facebook':k==='studio'?'Traduction translation':k==='ecole'?t('Vision école Bible','Vision school Bible'):''}))
+ function update(){const q=normalize(input.value.trim());results.innerHTML=entries.filter(x=>normalize(x.title+' '+x.body).includes(q)).map(x=>`<a class="resource" href="#${x.k}">${esc(x.title)}</a>`).join('')||esc(t('Aucun résultat','No results'))}
+ input.addEventListener('input',update);$('#siteSearchForm').addEventListener('submit',e=>e.preventDefault());results.addEventListener('click',e=>{if(e.target.closest('a'))box.close()});update();input.focus()
+}
 function contact(){
  return pageHead('contact',t('Une question sur les rencontres ou un itinéraire à préciser ? Le centre EMPD vous accueille à Happi, dans le quartier d’Odza à Yaoundé.','Have a question about a gathering or need directions? Visit us in Happi, in the Odza neighbourhood of Yaoundé.'),t('Nous contacter','Contact us'))+
  `<section class="wrap split contact"><div><div class="eyebrow">Yaoundé · ${t('Cameroun','Cameroon')}</div><h2>${t('Venir au centre','Visit the centre')}</h2>
  <p>${ico('MapPin')}Happi, Odza, Yaoundé</p><p>${ico('Clock3')}${t('Jeudi et vendredi, de 17 h à 18 h','Thursdays and Fridays, 5 to 6 pm')}</p>
  <p>${ico('Phone')}<a href="tel:+237675850699">+237 675 85 06 99</a></p>
- <div class="actions">${ext(maps,t('Voir sur la carte','Open map'),'btn green','MapPin')}${ext(fb,'Facebook','btn light')}</div></div>
+ <div class="actions">${ext(maps,t('Voir sur la carte','Open map'),'btn green','MapPin')}${ext(fb,'Facebook','btn light')}${ext(whLink(),'WhatsApp','btn green','MessageCircle')}</div></div>
  <form class="panel" id="contactForm"><h2>${t('Écrire sur WhatsApp','Message on WhatsApp')}</h2>
  <label>${t('Votre nom','Your name')}<input name="name" maxlength="70" autocomplete="name" required></label>
  <label>${t('Votre message','Your message')}<textarea name="message" maxlength="1400" rows="4" required>${esc(t('Bonjour, je souhaite participer à une rencontre de l’EMPD.','Hello, I would like to attend a GSWG gathering.'))}</textarea></label>
@@ -269,6 +277,7 @@ function render(scroll=true){
  document.documentElement.lang=lang
  document.title=route==='accueil'?brandTitle():label(route)+' · EMPD / GSWG'
  head()
+ const searchButton=document.createElement('button');searchButton.type='button';searchButton.className='btn light';searchButton.dataset.action='search';searchButton.textContent=t('Rechercher','Search');$('#header').append(searchButton)
  $('#footer').hidden=route==='studio'
  if(route==='studio'){quickScreen()}
  else if(route==='publications'){postScreen()}
@@ -310,6 +319,7 @@ document.addEventListener('click',e=>{
  if(act==='photo')photo(+id)
  if(act==='calendar')calendar(+(id||0))
  if(act==='about')about()
+ if(act==='search')siteSearch()
 })
 document.addEventListener('keydown',e=>{
  if(e.key==='Escape')closeMenus()
