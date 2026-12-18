@@ -1,6 +1,6 @@
 'use strict'
 window.schoolLocale=(()=>{
- const languages={fr:'Français',en:'English',de:'Deutsch',es:'Español',tr:'Türkçe',zh:'中文',pt:'Português'}
+ const languages={fr:'Français',en:'English',de:'Deutsch',es:'Español',tr:'Türkçe',zh:'中文',pt:'Português',ru:'Русский'}
  const legal=x=>Object.hasOwn(languages,x)
  const browser=(navigator.languages||[navigator.language]).map(v=>v?.split('-')[0]).find(legal)||'fr'
  const read=()=>{try{return localStorage.getItem('empd-langue')}catch{return null}}
@@ -32,12 +32,12 @@ window.schoolLocale=(()=>{
  const table={}
  const add=(rows)=>{
   for(const row of rows.trim().split('\n')){
-   const [key,es,de,tr,zh,pt]=row.split('|')
-   if(key&&pt)table[key]={es,de,tr,zh,pt}
+   const [key,es,de,tr,zh,pt,ru]=row.split('|')
+   if(key&&pt)table[key]={es,de,tr,zh,pt,ru}
   }
  }
  function translate(fr,en,code=locale){return code==='fr'?fr:table[en]?.[code]||en}
- return {languages,ready,translate,select,add,get active(){return locale},get auto(){return automatic}}
+ return {addRussian:rows=>Object.entries(rows).forEach(([k,v])=>{(table[k]??={}).ru=v}),languages,ready,translate,select,add,get active(){return locale},get auto(){return automatic}}
 })()
 
 window.schoolLocale.add(`Our school|La escuela|Unsere Schule|Okulumuz|学校简介|A escola

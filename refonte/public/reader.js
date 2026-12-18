@@ -11,7 +11,7 @@ function clearSound(){
  readingVoice++
  window.speechSynthesis?.cancel()
  $$('main audio').forEach(a=>a.pause())
- $$('[data-quick="listen"]').forEach(b=>{b.textContent=t('Écouter','Listen')})
+ $$('[data-quick="listen"]').forEach(b=>{if(b.dataset.reading){b.innerHTML=ico('Volume2',17)+t('Écouter','Listen');delete b.dataset.reading}})
 }
 function abortRead(){
  const task=readingTask
@@ -19,7 +19,7 @@ function abortRead(){
  readingTask=null;task.abort.abort();task.stop?.();task.w?.terminate()
  task.area.querySelector('.cancelRead').hidden=true
  task.area.querySelector('.note').textContent=''
- task.area.removeAttribute('aria-busy')
+ task.area.removeAttribute('aria-busy');task.area.querySelector('[data-quick=translate]').disabled=false
 }
 function resetReader(){
  readerGeneration++;abortRead();clearSound()
@@ -35,19 +35,28 @@ const warning=()=>t('Les modèles de traduction et de voix se téléchargent sur
 function quickScreen(){
  clearSound()
  const dest=quick.to||(lang===quick.from?(lang==='fr'?'en':'fr'):lang)
- main.innerHTML=`<section class="readerTop"><div class="wrap"><div class="eyebrow">${t('Langues et audio','Languages and audio')}</div><h1>${t('Traduction rapide','Quick translation')}</h1><p>${t('Choisissez un audio ou collez un texte. Écoutez la traduction dans votre langue.','Choose audio or paste text and listen to the translation in your language.')}</p></div></section>
- <section class="wrap block readerMain">
- <article data-reader class="translateBox"><div class="translateCols">
- <div class="fromPane"><label>${t('Langue d’origine','Original language')}<select id="fromQuick">${chooseLang(quick.from,true)}</select></label>
- <label class="filePick">${ico('Upload')}${t('Choisir un audio','Choose audio')}<input id="quickFile" type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg,.mpeg"></label>
+ main.innerHTML=`<section class="readerTop studioHero"><div class="wrap"><div class="eyebrow">${t('Langues et audio','Languages and audio')}</div><h1>${t('Traduction rapide','Quick translation')}</h1></div></section>
+ <section class="wrap block readerMain quickWrap">
+ <article data-reader class="translateBox">
+ <div class="translateCols">
+ <div class="fromPane"><label>${t('Texte original','Source text')}<select id="fromQuick">${chooseLang(quick.from,true)}</select></label>
+ <textarea dir="auto" id="quickText" aria-label="${t('Texte original','Source text')}" placeholder="${t('Écrivez ou collez votre texte…','Type or paste text…')}" rows="7">${esc(quick.text)}</textarea>
  <div id="selectedFile"></div>
- <textarea dir="auto" id="quickText" aria-label="${t('Texte source','Source text')}" placeholder="${t('Ou collez le texte ici…','Or paste text here…')}" rows="6">${esc(quick.text)}</textarea>
+ <div class="buttonRow"><label class="filePick">${ico('AudioLines',19)}${t('Choisir un audio','Choose audio')}<input id="quickFile" type="file" accept="audio/*,.mp3,.wav,.m4a,.ogg,.mpeg"></label>
  ${quickButton('translate',t('Traduire','Translate'),'Languages','green')}</div>
- <div class="toPane"><label>${t('Traduire en','Translate to')}<select class="readerLang" id="toQuick">${chooseLang(dest,true)}</select></label>
- <textarea dir="auto" rows="10" aria-label="${t('Traduction','Translation')}" class="result" placeholder="${t('Votre traduction apparaîtra ici.','Your translation will appear here.')}"></textarea>${controls()}</div>
- </div>${progressLine()}<small>${warning()}</small></article>
+ </div>
+ <div class="toPane"><label>${t('Traduction','Translation')}<select class="readerLang" id="toQuick">${chooseLang(dest,true)}</select></label>
+ <textarea dir="auto" rows="7" aria-label="${t('Traduction','Translation')}" class="result" placeholder="${t('Votre traduction apparaîtra ici.','Your translation will appear here.')}"></textarea>${controls()}</div>
+ </div>
+ ${progressLine()}
+ <div class="privacyLine"><label><input id="privateMode" type="checkbox" ${getPref('translate-mode','')==='local'?'checked':''}> ${t('Mode local','On device')}</label><small id="privacyNote"></small></div></article>
  <div class="readerFoot">${button('publications',t('Voir les publications','View posts'),'BookOpen','light')}${quickButton('advanced',t('Studio avancé','Advanced studio'),'SlidersHorizontal')}</div></section>`
- function fileLabel(){
+ const mode=$('#privateMode')
+ function tell(){ $('#privacyNote').textContent=mode.checked?warning():t('Si nécessaire, le texte ou la transcription est envoyé à MyMemory. L’audio reste sur votre appareil.','If needed, text or transcripts go to MyMemory. Audio stays on your device.') }
+ mode.onchange=()=>{abortRead();setPref('translate-mode',mode.checked?'local':'fast');tell()}
+ tell()
+ $('#quickText').onkeydown=e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();$('.fromPane [data-quick="translate"]').click()}}
+  function fileLabel(){
   $('#selectedFile').innerHTML=quickFile?`<div class="fileName"><span>${esc(quickFile.name)}</span><button data-quick="clearFile" aria-label="${t('Retirer','Remove')}">${ico('X')}</button></div>`:''
   if(quickFile)$('#quickText').placeholder=t('Le texte de l’audio apparaîtra ici.','The transcript will appear here.')
  }
@@ -56,7 +65,7 @@ function quickScreen(){
   if(!e.target.files[0])return
   abortRead();quickFile=e.target.files[0];$('#quickText').value='';$('.result').value='';fileLabel()
  }
- $('#quickText').oninput=e=>{quick.text=e.target.value;abortRead();$('.result').value=''}
+ $('#quickText').oninput=e=>{clearSound();note($('.translateBox'),'');quick.text=e.target.value;abortRead();$('.result').value=''}
  $('#fromQuick').onchange=e=>{quick.from=e.target.value;abortRead();$('.result').value=''}
 }
 function postScreen(){
@@ -75,13 +84,14 @@ async function loadPosts(version){
  const section=$('#posts')
  $('#moreArea').innerHTML=''
  try{
-  const data=await window.schoolPosts(postOffset)
+  const id=new URLSearchParams(location.hash.split('?')[1]).get('post')
+  const data=id?await window.schoolPost(id):await window.schoolPosts(postOffset)
   if(version!==readerGeneration||!section.isConnected)return
-  if(!postOffset)section.innerHTML=''
+  if(!postOffset)section.innerHTML=id?'<div class="backPosts">'+button('publications',t('Voir les publications','View posts'),'Newspaper','light')+'</div>':''
   const last=earlier.length
   earlier.push(...data.slice(0,8))
   postOffset+=8
-  if(!earlier.length){section.innerHTML=`<div class="noPosts">${ico('BookOpen',36)}<h2>${t('Aucun message pour le moment','No messages yet')}</h2>${button('rencontres',t('Nos rencontres','Our gatherings'),'CalendarDays','light')}</div>`;return}
+  if(!earlier.length){section.innerHTML+=`<div class="noPosts">${ico('BookOpen',36)}<h2>${t('Aucun message pour le moment','No messages yet')}</h2>${button('rencontres',t('Nos rencontres','Our gatherings'),'CalendarDays','light')}</div>`;return}
   section.insertAdjacentHTML('beforeend',earlier.slice(last).map((p,i)=>postCard(p,i+last)).join(''))
   if(data.length>8)$('#moreArea').innerHTML=quickButton('more',t('Voir plus','Show more'))
   if(lang!=='fr'){
@@ -106,7 +116,7 @@ function postCard(p,i){
  ${photo?`<img loading="lazy" alt="" src="${esc(photo)}">`:''}
  <p class="postCopy" lang="fr" dir="auto">${esc(p.body)}</p>
  ${sound?`<div class="audioSource"><label>${t('Audio original','Original audio')} · FR<audio preload="none" controls src="${esc(src)}"></audio></label>
- <div class="buttonRow">${quickButton('audio',t('Traduire l’audio','Translate audio'),'AudioLines','green')}${quickButton('original',t('Télécharger l’original','Download original'),'Download')}</div></div>`:src?`<a class="btn light" href="${esc(src)}" target="_blank" rel="noopener noreferrer">${esc(p.attachment_name||t('Document','Document'))}</a>`:''}
+ <div class="buttonRow">${quickButton('audio',t('Traduire l’audio','Translate audio'),'AudioLines','green')}${quickButton('original',t('Télécharger l’original','Download original'),'Download')}</div></div>`:videoMarkup(p)?videoMarkup(p):src?`<a class="btn light" href="${esc(src)}" target="_blank" rel="noopener noreferrer">${esc(p.attachment_name||t('Document','Document'))}</a>`:''}
  <div class="postTools">${quickButton('translate',t('Traduire','Translate'),'Languages')}${quickButton('source',t('Original','Original'))}</div>
  <div class="resultWrap" hidden><small class="typeTag"></small><div class="result" dir="auto"></div></div>
  ${progressLine()}${controls()}</article>`
@@ -142,7 +152,7 @@ async function workerCall(task,payload){
  if(task.abort.signal.aborted)throw Error()
  const source=URL.createObjectURL(new Blob(['('+languageWorker.toString()+')()'],{type:'text/javascript'}))
  try{
-  return await new Promise((resolve,reject)=>{
+  return await deadline(new Promise((resolve,reject)=>{
    task.stop=()=>reject(Error('cancel'))
    task.w=new Worker(source,{type:'module'})
    task.w.onerror=()=>reject(Error('load'))
@@ -152,7 +162,7 @@ async function workerCall(task,payload){
     else resolve(data)
    }
    task.w.postMessage(payload,payload.audio?[payload.audio.buffer]:[])
-  })
+  }),payload.action==='translate'?120000:600000,task.abort.signal)
  }finally{task.w?.terminate();task.w=null;task.stop=null;URL.revokeObjectURL(source)}
 }
 function splitSpeech(text){
@@ -172,42 +182,13 @@ function readAloud(area,text,to){
  control.dataset.reading='yes';control.textContent=t('Arrêter','Stop')
  const next=()=>{
   if(id!==readingVoice)return
-  if(!pieces.length){delete control.dataset.reading;clearSound();return}
+  if(!pieces.length){clearSound();return}
   const part=new SpeechSynthesisUtterance(pieces.shift());part.lang=to==='zh'?'zh-CN':to
   if(chosen)part.voice=chosen
   part.rate=.96;part.onend=next;part.onerror=error
   synth.speak(part)
  }
  next()
-}
-async function translated(task,inputs,from,to,automatic){
- if(from===to)return inputs
- const opts={sourceLanguage:from,targetLanguage:to}
- if(window.Translator){
-  try{
-   const state=await Translator.availability(opts)
-   if(state==='available'||((!automatic||window.explicitTranslation)&&state!=='unavailable')){
-    const engine=await Translator.create({...opts,signal:task.abort.signal})
-    try{
-     const all=[]
-     for(const text of inputs){
-      const pieces=text.match(/[\s\S]{1,1200}(?:\s|$)|[\s\S]{1,1200}/gu)||[]
-      const lines=[]
-      for(const part of pieces)lines.push(await engine.translate(part,{signal:task.abort.signal}))
-      all.push(lines.join(' '))
-     }
-     if(all.every(s=>s.trim()))return all
-    }finally{engine.destroy()}
-   }
-  }catch{}
- }
- const connection=navigator.connection
- const metered=connection?.saveData||connection?.type==='cellular'||/2g|3g/.test(connection?.effectiveType||'')
- if(automatic&&getPref('local-translate','')!=='ok'&&(metered||!window.explicitTranslation))return null
- note(task.area,t('Chargement de la traduction…','Loading translation…'))
- const result=await workerCall(task,{action:'translate',from,to,inputs})
- if(!result.output?.length)throw Error()
- setPref('local-translate','ok');return result.output
 }
 async function perform(area,action,automatic=false){
  if(automatic&&readingTask)return
@@ -219,7 +200,7 @@ async function perform(area,action,automatic=false){
  if(p&&action==='translate'&&!p.body?.trim()&&area.querySelector('audio')&&!automatic)sound=true
  const task=readingTask={area,abort:new AbortController()}
  const valid=()=>readingTask===task&&area.isConnected
- area.setAttribute('aria-busy','true')
+ area.setAttribute('aria-busy','true');area.querySelector('[data-quick=translate]').disabled=true
  area.querySelector('.cancelRead').hidden=false
  note(area,t('Préparation…','Preparing…'))
  try{
@@ -233,7 +214,11 @@ async function perform(area,action,automatic=false){
    if(valid()){download('EMPD-'+target+'.wav',wav(pieces,22050));note(area,'')}
    return
   }
-  const key=p?'gswg-msg-'+p.id+'-'+p.updated_at+'-'+to+'-'+!!sound:null
+  if(p&&!sound&&action==='translate'&&to!=='fr'){
+   const fast=window.publishedText(p,to)
+   if(fast){showResult(area,fast,to);note(area,'');return}
+  }
+  const key=action!=='original'&&p?'gswg-msg-'+p.id+'-'+p.updated_at+'-'+to+'-'+!!sound:null
   if(key){let cached;try{cached=sessionStorage.getItem(key)}catch{}if(cached){showResult(area,cached,to,sound);note(area,'');return}}
   if(p&&!sound&&to==='fr'){originalView(area);return}
   let texts=p?[p.title,p.body].map(s=>s?.trim()).filter(Boolean):[$('#quickText').value.trim()]
@@ -262,9 +247,9 @@ async function perform(area,action,automatic=false){
   if(key&&result.length<100000)try{sessionStorage.setItem(key,result)}catch{}
   showResult(area,result,to,sound);note(area,'')
  }catch(err){
-  if(valid())note(area,err.message==='empty'?t('Ajoutez du texte ou un audio.','Add some text or audio.'):t('Opération impossible. Vérifiez le format, la connexion et la mémoire disponible.','Unable to complete. Check the format, connection and available memory.'))
+  if(valid())note(area,err.message==='service'?t('Traduction en ligne indisponible. Réessayez ou utilisez le mode local du studio.','Online translation unavailable. Retry or use on-device mode in the studio.'):err.message==='empty'?t('Ajoutez du texte ou un audio.','Add some text or audio.'):t('Opération impossible. Vérifiez le format, la connexion et la mémoire disponible.','Unable to complete. Check the format, connection and available memory.'))
  }finally{
-  if(valid()){readingTask=null;area.querySelector('.cancelRead').hidden=true;area.removeAttribute('aria-busy')}
+  if(valid()){readingTask=null;area.querySelector('.cancelRead').hidden=true;area.removeAttribute('aria-busy');area.querySelector('[data-quick=translate]').disabled=false}
  }
 }
 document.addEventListener('change',e=>{

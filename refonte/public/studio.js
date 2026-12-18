@@ -1,5 +1,6 @@
 'use strict'
 const langs={
+ ru:['Russe','Russian','ru_RU-dmitri-medium'],
  fr:['Français','French','fr_FR-tom-medium'], en:['Anglais','English','en_US-joe-medium'],
  es:['Espagnol','Spanish','es_ES-davefx-medium'], pt:['Portugais','Portuguese','pt_BR-faber-medium'],
  de:['Allemand','German','de_DE-thorsten-medium'], it:['Italien','Italian','it_IT-paola-medium'],
@@ -185,4 +186,3 @@ document.addEventListener('click',async e=>{
   default:await audioAction(a,i)
  }
 })
-

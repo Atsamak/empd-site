@@ -114,12 +114,12 @@ function wav(pieces,rate){
 }
 function cancelJob(){
  if(!job)return
- job.cancelled=true;job.worker?.terminate();job.translator?.destroy?.();job=null
+ job.cancelled=true;job.abort?.abort();job.worker?.terminate();job.translator?.destroy?.();job=null
 }
 function beginJob(title){
  cancelJob()
  modal(`<h2>${title}</h2><p id="progress" role="status">${t('Préparation…','Preparing…')}</p><small>${t('Le premier chargement peut prendre plusieurs minutes.','First use may take several minutes.')}</small><div class="actions">${ctl('cancel',t('Annuler','Cancel'),'X')}</div>`)
- job={cancelled:false};return job
+ job={cancelled:false,abort:new AbortController()};return job
 }
 box.addEventListener('close',()=>{if(!box.open)cancelJob()})
 function progress(task,txt){if(!task.cancelled&&$('#progress'))$('#progress').textContent=txt}
@@ -204,19 +204,10 @@ async function runModel(action){
    if(output.some(x=>!x?.trim())||output.length!==rows.length)return fail()
    rows.forEach((v,i)=>{v.target=output[i];v.status=1});saveProjects();finish(task)
   }
-  if(isText&&window.Translator){
-   try{
-    const options={sourceLanguage:p.from,targetLanguage:p.to}
-    if(await Translator.availability(options)!=='unavailable'){
-     const tr=task.translator=await Translator.create(options)
-     const output=[]
-     for(const [i,x] of opts.inputs.entries()){
-      if(task.cancelled)return
-      progress(task,(i+1)+' / '+rows.length);output.push(await tr.translate(x))
-     }
-     return translated(output)
-    }
-   }catch{}
+  if(isText){
+   const direct=await browserText(opts.inputs,p.from,p.to,task.abort.signal)
+   if(task.cancelled)return
+   if(direct)return translated(direct)
   }
   if(action==='transcribe')opts.audio=await mono(await audioStore('get',p.id),16000)
   if(action==='generate'){

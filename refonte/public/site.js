@@ -8,7 +8,7 @@ const main=$('#main')
 let toastTimer
 function toast(copy){$('#toast').textContent=copy;$('#toast').classList.add('on');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').classList.remove('on'),4700)}
 function modal(html,cls=''){
- box.className=cls
+ box.removeAttribute('aria-label');box.className=cls
  box.innerHTML=`<button type="button" class="round close" aria-label="${t('Fermer','Close')}" data-action="close">${ico('X')}</button>${html}`
  if(!box.open)box.showModal()
 }
@@ -38,7 +38,7 @@ const pages={
 const siteName=()=>t('École Mondiale de la Parole de Dieu','Global School of the Word of God')
 const otherName=()=>t('Global School of the Word of God','École Mondiale de la Parole de Dieu')
 const brandTitle=()=>siteName()+t(' (EMPD) · ',' (GSWG) · ')+otherName()+t(' (GSWG)',' (EMPD)')
-const logo=()=>`<a href="#accueil" class="logo" aria-label="${brandTitle()}"><img src="media/empd-gswg.jpg" width="62" height="62" alt=""><span class="initials">${t('EMPD','GSWG')}<span>${t('GSWG','EMPD')}</span></span></a>`
+const logo=()=>`<a href="#accueil" class="logo" aria-label="${brandTitle()}"><img src="media/embleme.webp" width="62" height="62" alt=""><span class="initials">${t('EMPD','GSWG')}<span>${t('GSWG','EMPD')}</span></span></a>`
 const memberLabel=()=>t('Espace membre','Member area')
 const personIcon='<svg width="19" height="19" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" fill="none" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/></svg>'
 const memberLink=()=>`<a href="/connexion.html" class="btn green memberLink" aria-label="${memberLabel()}">${personIcon}<span>${memberLabel()}</span></a>`
@@ -107,8 +107,10 @@ function head(){
  ${link('contact')}
  </nav>
  <div class="utilities">
+ <button type="button" class="navTool" data-action="search" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k" aria-label="${t('Rechercher','Search')}" title="${t('Rechercher','Search')}">${ico('Search',21)}</button>
+ <button type="button" class="navTool" data-action="bell" aria-haspopup="dialog" aria-label="${t('Notifications','Notifications')}" title="${t('Notifications','Notifications')}">${ico('Bell',20)}<span class="newsCount" hidden></span></button>
  <div class="group language"><button type="button" aria-label="${t('Langue du site','Site language')}" class="dropbtn" data-action="menu" aria-expanded="false">${ico('Globe',18)} ${lang.toUpperCase()}${ico('ChevronDown',14)}</button><div class="drop" hidden>
- ${Object.entries(window.schoolLocale.languages).map(([id,name])=>`<button data-action="lang" lang="${id}" data-id="${id}">${name}${id===lang?ico('Check',17):''}</button>`).join('')}<button class="geoMode" data-action="lang" data-id="auto">${t('Automatique','Automatic')}${window.schoolLocale.auto?ico('Check',17):''}</button></div></div>
+ ${Object.entries(window.schoolLocale.languages).map(([id,name])=>`<button data-action="lang" lang="${id}" data-id="${id}">${name}${id===lang?ico('Check',17):''}</button>`).join('')}<button class="geoMode" data-action="lang" data-id="auto">${t('Automatique','Automatic')}${window.schoolLocale.auto?ico('Check',17):''}</button><button data-action="geo">${t('Ma position','My location')}${ico('MapPin',16)}</button></div></div>
  ${memberLink()}
  <button class="mobileOnly round burger" data-action="mobile" aria-expanded="false" aria-controls="nav" aria-label="Menu">${ico('Menu',25)}</button></div></div>`
  const col=(title,keys)=>`<div><strong>${title}</strong>${keys.map(link).join('')}</div>`
@@ -141,6 +143,7 @@ function home(){
  <section class="wrap discover"><div class="sectionTitle"><h2>${t('Explorer l’EMPD','Explore GSWG')}</h2><span></span></div>
  <div class="tiles">${['enseignements','louange','tv','ressources'].map(tile).join('')}</div></section>
  <section class="wrap homeRead"><div class="readMark">${ico('AudioLines',29)}</div><div><h3>${t('Publications en plusieurs langues','Multilingual posts')}</h3><p>${t('Lisez les messages de l’école ou écoutez-les dans votre langue.','Read school messages or listen in your language.')}</p></div>${button('publications',t('Voir les publications','View posts'),'BookOpen','green')}</section>
+ ${schoolVision()}
  <section class="soft"><div class="wrap split"><img class="feature" src="media/amis.webp" alt="" loading="lazy"><div>
  <div class="eyebrow">${t('La vie de l’école','School life')}</div>
  <h2>${t('Une école à Yaoundé, ouverte au monde','A school in Yaoundé, open to the world')}</h2>
@@ -193,8 +196,6 @@ function info(k){
  `<section class="wrap split"><div><div class="eyebrow">${school?t('Notre mission','Our mission'):t('Se former','Study with us')}</div><h2>${school?t('Transmettre la Parole de Dieu','Sharing the Word of God'):t('Comment se déroule une étude ?','What happens at a Bible study?')}</h2>
  <p>${school?t('Depuis Yaoundé, l’EMPD accompagne celles et ceux qui veulent comprendre la Bible et en parler autour d’eux. L’étude en groupe se prolonge par la lecture personnelle, dans sa propre langue.','Based in Yaoundé, GSWG helps people understand the Bible and share it with others. Group study continues through personal reading in your own language.'):t('Avant la rencontre, choisissez un passage et notez vos questions. Au centre, nous le relisons ensemble en prenant le temps de situer les mots dans leur contexte.','Choose a passage and write down your questions before the gathering. At the centre, we read it together and consider the words in context.')}</p>
  ${detail(school?[
- [t('Notre vision','Our vision'),t('Relier les personnes qui étudient la Bible au Cameroun et à l’étranger. Les ressources en ligne rendent cette démarche accessible au-delà de Yaoundé.','Connect Bible students in Cameroon and abroad. Online resources extend learning beyond Yaoundé.')],
- [t('Notre fondement','Our foundation'),t('L’annonce de la Bonne Nouvelle du Royaume à toutes les nations, selon Matthieu 24.14, inspire la mission de l’école.','The school’s mission draws on Matthew 24:14 and the call to share the good news of the Kingdom with all nations.')],
  [t('Une première visite','Your first visit'),t('Retrouvez-nous le jeudi ou le vendredi, de 17 h à 18 h à Happi, Odza. Vous pouvez contacter le centre pour préciser votre itinéraire.','Meet us on Thursday or Friday, from 5 to 6 pm in Happi, Odza. Contact the centre if you need directions.')]]:[
  [t('Lire dans son contexte','Read in context'),t('Repérez qui parle, à qui le texte s’adresse et ce qui précède le passage. Comparez deux traductions du même chapitre.','Identify the speaker, audience and preceding events. Compare two translations of the same chapter.')],
  [t('Préparer ses questions','Prepare questions'),t('Notez un mot difficile et une idée à éclaircir. Apportez les références exactes pour les retrouver pendant la rencontre.','Write down a difficult word or an idea to clarify. Bring the references so you can find them during the gathering.')],
@@ -224,14 +225,6 @@ function schedule(k){
  ${upcoming().map((m,i)=>`<div class="dateRow"><b>${dateName(m.start)}</b><span>${hours()}</span><button class="btn light" data-action="calendar" data-id="${i}">${ico('CalendarDays',19)}${t('Ajouter au calendrier','Add to calendar')}</button></div>`).join('')}</div>
  <div class="actions">${ext(fb,t('Les nouvelles sur Facebook','News on Facebook'),'btn green','Newspaper')}${button('contact',t('Contacter le centre','Contact the centre'),'MessageCircle','light')}</div>
  </section>`
-}
-function siteSearch(){
- modal(`<h2>${t('Rechercher sur le site','Search the site')}</h2><form id="siteSearchForm"><label>${t('Recherche','Search')}<input id="siteSearchInput" type="search" autocomplete="off"></label></form><div id="siteSearchResults" class="links"></div>`)
- const input=$('#siteSearchInput'), results=$('#siteSearchResults')
- const normalize=v=>v.normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').toLowerCase()
- const entries=Object.keys(pages).map(k=>({k,title:label(k),body:k==='publications'?t('Messages audio textes prédications','Messages audio text sermons'):k==='tv'?'YouTube vidéo video':k==='contact'?'WhatsApp Facebook':k==='studio'?'Traduction translation':k==='ecole'?t('Vision école Bible','Vision school Bible'):''}))
- function update(){const q=normalize(input.value.trim());results.innerHTML=entries.filter(x=>normalize(x.title+' '+x.body).includes(q)).map(x=>`<a class="resource" href="#${x.k}">${esc(x.title)}</a>`).join('')||esc(t('Aucun résultat','No results'))}
- input.addEventListener('input',update);$('#siteSearchForm').addEventListener('submit',e=>e.preventDefault());results.addEventListener('click',e=>{if(e.target.closest('a'))box.close()});update();input.focus()
 }
 function contact(){
  return pageHead('contact',t('Une question sur les rencontres ou un itinéraire à préciser ? Le centre EMPD vous accueille à Happi, dans le quartier d’Odza à Yaoundé.','Have a question about a gathering or need directions? Visit us in Happi, in the Odza neighbourhood of Yaoundé.'),t('Nous contacter','Contact us'))+
@@ -277,16 +270,19 @@ function render(scroll=true){
  document.documentElement.lang=lang
  document.title=route==='accueil'?brandTitle():label(route)+' · EMPD / GSWG'
  head()
- const searchButton=document.createElement('button');searchButton.type='button';searchButton.className='btn light';searchButton.dataset.action='search';searchButton.textContent=t('Rechercher','Search');$('#header').append(searchButton)
  $('#footer').hidden=route==='studio'
  if(route==='studio'){quickScreen()}
  else if(route==='publications'){postScreen()}
  else{
   main.innerHTML=route==='accueil'?home():route==='contact'?contact():route==='galerie'?gallery():['ecole','enseignements'].includes(route)?info(route):services[route]?resources(route):schedule(route)
-  if(route==='accueil'||route==='ecole')main.insertAdjacentHTML('beforeend',`<section class="soft"><div class="wrap block"><div class="eyebrow">${t('Notre vision','Our vision')}</div><h2>${t('Faire rayonner la connaissance de la Parole, ici et partout dans le monde.','Spread the knowledge of the Word, here and throughout the world.')}</h2><p>${t('De Happi, Odza, vers l’Afrique et toutes les nations.','From Happi, Odza, to Africa and all nations.')}</p><p>${t('Notre fondement est l’annonce de la Bonne Nouvelle du Royaume à toutes les nations, conformément à la parole de Jésus.','Our foundation is proclaiming the Good News of the Kingdom to all nations, according to the words of Jesus.')}</p><blockquote><p>${t('Cette bonne nouvelle du royaume sera prêchée dans le monde entier, pour servir de témoignage à toutes les nations. Alors viendra la fin.','And this gospel of the kingdom shall be preached in all the world for a witness unto all nations; and then shall the end come.')}</p><strong>${t('Matthieu 24:14 — Louis Segond 1910','Matthew 24:14 — KJV')}</strong></blockquote></div></section>`)
+  if(route==='ecole')main.insertAdjacentHTML('beforeend',schoolVision())
+  if(route==='tv')showVideos()
+  if(route==='contact')main.insertAdjacentHTML('beforeend',answers())
   if($('.meeting')){const initial=nextMeeting();meetTimer=setInterval(()=>{const m=nextMeeting();if(+m.start!==+initial.start||m.active!==initial.active)render(false)},20000)}
  }
+ refreshTools()
  if(scroll)window.scrollTo(0,0)
+ if(location.hash.includes('?vision'))$('#vision')?.scrollIntoView()
  refreshMotion()
 }
 document.addEventListener('submit',e=>{
@@ -311,9 +307,12 @@ document.addEventListener('click',e=>{
  if(e.target===box&&e.clientX>=0){const b=box.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)box.close()}
  const same=e.target.closest('a[href^="#"]')
  if(same?.hash==='#accueil'&&route==='accueil'&&slide!==0)changeSlide(0)
- if(same&&same.hash===location.hash)window.scrollTo({top:0,behavior:'smooth'})
+ if(same&&same.hash===location.hash){
+  if(same.hash.includes('?vision'))$('#vision')?.scrollIntoView()
+  else window.scrollTo({top:0,behavior:'smooth'})
+ }
  if(!act)return
- if(act==='lang'){window.explicitTranslation=route==='publications'&&id!=='auto';lang=window.schoolLocale.select(id);render(false)}
+ if(act==='lang'){setPref('geo-prompt','done');window.explicitTranslation=route==='publications'&&id!=='auto';lang=window.schoolLocale.select(id);render(false)}
  if(act==='slide'){paused=true;changeSlide(+id,el)}
  if(act==='motion'){paused=!paused;el.blur();armCarousel()}
  if(act==='close')box.close()
@@ -321,6 +320,8 @@ document.addEventListener('click',e=>{
  if(act==='calendar')calendar(+(id||0))
  if(act==='about')about()
  if(act==='search')siteSearch()
+ if(act==='bell')noticeCenter()
+ if(act==='geo')locateVisitor()
 })
 document.addEventListener('keydown',e=>{
  if(e.key==='Escape')closeMenus()
@@ -333,5 +334,3 @@ document.addEventListener('touchend',e=>{if(originX==null||!$('#hero'))return
  if(Math.abs(dx)>80)$$('#hero .pair [data-action=slide]')[dx>0?0:1].click();originX=null},{passive:true})
 window.addEventListener('hashchange',()=>render())
 window.addEventListener('DOMContentLoaded',async()=>{lang=await window.schoolLocale.ready;render()})
-
-

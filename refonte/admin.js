@@ -136,36 +136,55 @@ export function mountAdmin(user,host){
  async function postsList(){
   const id=++loadId
   list.innerHTML='';show(T('Chargement…','Loading…'))
-  const {data,error}=await db.from('publications').select('id,title,status,body,created_at,attachment_name,attachment_url').order('created_at',{ascending:false}).limit(100)
+  const {data,error}=await db.from('publications').select('id,title,status,body,created_at,attachment_name,attachment_url,attachment_mime_type').order('created_at',{ascending:false}).limit(100)
   if(id!==loadId||tab!=='posts')return
   if(error)return show(T('Publications indisponibles.','Posts unavailable.'),true)
   posts=data;show()
-  list.innerHTML=posts.map(p=>`<article class="postRow"><div><strong>${E(p.title)}</strong><small>${date(p.created_at)} · ${p.status==='published'?T('Publié','Published'):T('Brouillon','Draft')}</small></div>${btn('edit',T('Modifier','Edit'),'light','data-id="'+E(p.id)+'"')}</article>`).join('')||T('Aucune publication','No posts')
+  list.innerHTML=btn("channel",T("Chaîne YouTube","YouTube channel"))+(posts.map(p=>`<article class="postRow"><div><strong>${E(p.title)}</strong><small>${date(p.created_at)} · ${p.status==='published'?T('Publié','Published'):T('Brouillon','Draft')}</small></div>${btn('edit',T('Modifier','Edit'),'light','data-id="'+E(p.id)+'"')}</article>`).join('')||T('Aucune publication','No posts'))
+ }
+ async function channel(){
+  const {data,error}=await db.from('site_settings').select('setting_value').eq('setting_key','page:youtube').limit(1)
+  if(error)return show(T('Action impossible.','Action failed.'),true)
+  popup(T('Chaîne YouTube','YouTube channel'),`<label>URL<input type="url" name="link" placeholder="https://www.youtube.com/@…" value="${E(data[0]?.setting_value?.url)}"></label>`,T('Enregistrer','Save'),async f=>{
+   const value=f.get('link').trim(),link=window.schoolVideo(value)
+   if(value&&(!link||link.id))throw Error(T('Vérifiez le lien de la chaîne.','Check the channel URL.'))
+   const {error}=await db.from('site_settings').upsert({setting_key:'page:youtube',setting_value:{url:link?.url||''},updated_at:new Date().toISOString(),updated_by:user.id})
+   if(error)throw Error(T('Enregistrement impossible.','Could not save.'))
+  })
  }
  function editor(post){
+  const old=window.schoolVideo(post?.attachment_url)
+  const formats='MP3, M4A, WAV, OGG, MP4, WebM · 50 Mo max.'
   const isPublished=post?.status==='published'
   popup(T('Publication en français','Post in French'),`
   <label>${T('Titre','Title')}<input maxlength="200" name="title" required value="${E(post?.title)}"></label>
   <label>${T('Message en français','Message in French')}<textarea name="body" rows="6" maxlength="80000">${E(post?.body)}</textarea></label>
-  <label>${T('Audio en français','French audio')}<input name="audio" type="file" accept="audio/mpeg,audio/mp4,audio/ogg,audio/wav,.m4a,.mp3,.wav,.ogg"></label>
-  <small>${E(post?.attachment_name||'MP3, M4A, WAV, OGG · 50 Mo max.')}</small>
-  <small>${T('Les fichiers audio déposés disposent d’une URL publique, même dans un brouillon. Publiez uniquement des fichiers que vous êtes autorisé à diffuser.','Audio files have a public URL even in drafts. Only upload files you may share publicly.')}</small>
+  <label>${T('Audio ou vidéo','Audio or video')}<input name="audio" type="file" accept="audio/mpeg,audio/mp4,audio/ogg,audio/wav,video/mp4,video/webm,.m4a,.mp3,.wav,.ogg,.mp4,.webm"></label>
+  <small>${formats}</small>
+  ${post?.attachment_url&&!old?`<label>${E(post.attachment_name)}<select name="existing"><option value="keep">${T('Conserver','Keep')}</option><option value="remove">${T('Retirer','Remove')}</option></select></label>`:''}
+  <label>${T('Ou lien YouTube','Or YouTube URL')}<input name="youtube" type="url" maxlength="500" value="${E(old?.url)}" placeholder="https://youtu.be/…"></label>
+  <label id="playback" ${old?'':'hidden'}>YouTube<select name="playback"><option value="embed">${T('Lire sur le site','Play on the site')}</option><option value="link" ${post?.attachment_mime_type==='video/youtube-link'?'selected':''}>${T('Ouvrir sur YouTube','Open YouTube')}</option></select></label>
+  <small>${T('Les fichiers sont accessibles par lien même en brouillon. Déposez uniquement les médias autorisés.','Files are public by URL even in drafts. Only upload authorised media.')}</small>
   <label>${T('Visibilité','Visibility')}<select name="status"><option value="draft">${T('Brouillon','Draft')}</option><option value="published" ${isPublished?'selected':''}>${T('Publier sur le site','Publish on website')}</option></select></label>`,T('Enregistrer','Save'),async f=>{
    const title=f.get('title').trim(),body=f.get('body').trim(),file=f.get('audio'),status=f.get('status')
-   if(!title||(!body&&!post?.attachment_url&&!file?.size))throw Error(T('Ajoutez un titre et un message ou un audio.','Add a title and a message or audio file.'))
+   const url=f.get('youtube').trim(),yt=window.schoolVideo(url),remove=f.get('existing')==='remove'||!!old&&!url
+   if(url&&(!yt||file?.size))throw Error(T('Choisissez un lien YouTube valide ou un fichier.','Choose a valid YouTube URL or a file.'))
+   if(!title||(!body&&(!post?.attachment_url||remove)&&!file?.size&&!yt))throw Error(T('Ajoutez un message ou un média.','Add text or media.'))
    const payload={title,body,status,updated_at:new Date().toISOString()}
    if(!post){payload.created_by=user.id;payload.category='Message'}
    if(!isPublished&&status==='published')payload.published_at=new Date().toISOString()
    if(status==='draft')payload.published_at=null
+   if(remove)Object.assign(payload,{attachment_url:null,attachment_name:null,attachment_size:null,attachment_mime_type:null})
+   if(yt)Object.assign(payload,{attachment_name:'YouTube',attachment_url:yt.url,attachment_size:null,attachment_mime_type:yt.id&&f.get('playback')==='embed'?'video/youtube':'video/youtube-link'})
    let path
    const bucket=db.storage.from('empd-media')
    if(file?.size){
     const ext=file.name.split('.').pop().toLowerCase()
-    const type=new Map([['mp3','audio/mpeg'],['m4a','audio/mp4'],['wav','audio/wav'],['ogg','audio/ogg']]).get(ext)
-    if(!type||file.size>52428800)throw Error('MP3, M4A, WAV, OGG · 50 Mo max.')
+    const type=new Map([['mp3','audio/mpeg'],['m4a','audio/mp4'],['wav','audio/wav'],['ogg','audio/ogg'],['mp4','video/mp4'],['webm','video/webm']]).get(ext)
+    if(!type||file.size>52428800)throw Error(formats)
     path='publications/'+crypto.randomUUID()+'.'+ext
     const upload=await bucket.upload(path,file,{contentType:type,upsert:false})
-    if(upload.error)throw Error(T('Envoi audio impossible.','Audio upload failed.'))
+    if(upload.error)throw Error(T('Envoi impossible.','Upload failed.'))
     Object.assign(payload,{attachment_name:file.name,attachment_size:file.size,attachment_mime_type:type,attachment_url:bucket.getPublicUrl(path).data.publicUrl})
    }
    const from=db.from('publications')
@@ -173,6 +192,9 @@ export function mountAdmin(user,host){
    if(error){if(path&&error.code)await bucket.remove([path]);throw Error(T('Enregistrement impossible.','Could not save.'))}
    switchTab('posts')
   })
+  const url=q('dialog input[name=youtube]')
+  url.oninput=()=>q('#playback').hidden=!window.schoolVideo(url.value)?.id
+  url.oninput()
  }
  function switchTab(next){
   tab=next;page=0;field.value='';filter.value='all';show()
@@ -187,6 +209,7 @@ export function mountAdmin(user,host){
   if(modeNames.includes(k))return switchTab(k)
   if(k==='refresh')return tab==='posts'?postsList():getMembers()
   if(k==='invite')return invite()
+  if(k==='channel')return channel()
   if(k==='close')return clean()
   if(k==='copy'){
    const a=q('dialog textarea')

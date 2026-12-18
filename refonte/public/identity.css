@@ -139,3 +139,8 @@
  .hero{--h:645px}.heroInner{padding-top:204px}
  .alternate{font-size:.94rem}
 }
+.geoAsk{display:flex;align-items:center;justify-content:center;gap:5px 18px;padding:9px 4%;background:#f1f6f9;color:#29475e;font-size:.88rem;flex-wrap:wrap;line-height:1.45}
+.geoAsk button{padding:4px 0;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.geoAsk button:last-child{font-weight:400;color:#425e73;text-decoration:none}
+.geoAsk[aria-busy=true] button:first-of-type{pointer-events:none;opacity:.6}
+@media(max-width:540px){.geoAsk{gap:3px 16px}.geoAsk span{width:100%;text-align:center}}
