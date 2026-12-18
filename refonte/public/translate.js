@@ -94,7 +94,8 @@ async function translated(task,inputs,from,to,automatic){
  const ready=await browserText(inputs,from,to,signal)
  if(signal.aborted)throw Error('cancel')
  if(ready)return ready
- const local=task.area.querySelector('#privateMode')?.checked
+ const local=task.area.querySelector('#privateMode')?.checked??(getPref('translate-mode','')==='local')
+ if(local&&automatic)throw Error('local')
  if(!local){
   const network=new AbortController()
   const abort=()=>network.abort()

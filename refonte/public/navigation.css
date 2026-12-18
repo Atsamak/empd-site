@@ -127,3 +127,13 @@
  .quickWrap{width:93%}
 }
 @media(max-width:380px){.translateCols>div>label{font-size:.9rem}.quickWrap .fromPane .buttonRow .btn{padding-inline:10px}}
+@media(max-width:800px){
+ .quickWrap .translateBox{display:flex;flex-direction:column}
+ .quickWrap .translateCols{display:contents}
+ .quickWrap .fromPane{order:0}
+ .quickWrap .privacyLine{order:1;gap:6px 14px;padding-block:11px}
+ .quickWrap .privacyLine small{font-size:.8rem}
+ .quickWrap .progressLine{order:2;position:static}
+ .quickWrap .toPane{order:3}
+}
+#toast{max-width:min(92vw,550px);overflow-wrap:anywhere}

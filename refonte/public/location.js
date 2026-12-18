@@ -20,7 +20,7 @@
   const T=prefs.translate
   const notify=window.toast||((msg)=>{const n=document.createElement('small');n.textContent=msg;document.querySelector('#header').after(n)})
   try{
-   const {coords:c}=await new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(resolve,reject,{enableHighAccuracy:false,timeout:8000,maximumAge:300000}))
+   const {coords:c}=await new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(resolve,reject,{enableHighAccuracy:false,timeout:8000,maximumAge:0}))
    const countries=await fetch('/regions.json',{signal:AbortSignal.timeout(6000)}).then(r=>r.json())
    const ring=r=>inside(c.longitude,c.latitude,r)
    const locale=countries.find(([,rings])=>ring(rings[0])&&!rings.slice(1).some(ring))?.[0]
