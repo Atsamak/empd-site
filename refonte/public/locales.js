@@ -312,3 +312,12 @@ Choose a valid YouTube URL or a file.|Elige un enlace válido de YouTube o un ar
 Add text or media.|Agrega texto o contenido multimedia.|Text oder Medien hinzufügen.|Metin veya medya ekleyin.|添加文字或媒体。|Adicione texto ou mídia.|Добавьте текст или медиафайл.
 Upload failed.|Error al subir.|Upload fehlgeschlagen.|Yüklenemedi.|上传失败。|Falha ao enviar.|Ошибка загрузки.
 Files are public by URL even in drafts. Only upload authorised media.|Los archivos tienen un enlace público incluso en borradores. Sube solo archivos autorizados.|Dateien sind auch in Entwürfen per Link öffentlich. Nur freigegebene Medien hochladen.|Taslaklarda bile dosya bağlantısı herkese açıktır. Yalnızca izinli içerik yükleyin.|即使是草稿，文件也可通过链接公开访问。请仅上传授权媒体。|Mesmo em rascunhos, arquivos são públicos por link. Envie apenas mídia autorizada.|Даже в черновиках файлы доступны по ссылке. Загружайте только разрешённые материалы.`)
+window.schoolLocale.add(`Voice and speed|Voz y velocidad|Stimme und Tempo|Ses ve hız|声音与语速|Voz e velocidade|Голос и темп
+Reading voice|Voz de lectura|Vorlesestimme|Okuma sesi|朗读声音|Voz de leitura|Голос для чтения
+Speed|Velocidad|Tempo|Hız|语速|Velocidade|Скорость
+Preview voice|Probar voz|Stimme anhören|Sesi dene|试听|Ouvir amostra|Прослушать пример
+Soft · automatic|Suave · automática|Sanft · automatisch|Yumuşak · otomatik|柔和 · 自动|Suave · automática|Мягкий · авто
+Neural voices download on first use. WAV uses a neural voice.|Las voces neuronales se descargan al primer uso. WAV usa una voz neuronal.|Neuronale Stimmen werden beim ersten Mal geladen. WAV nutzt eine neuronale Stimme.|Yapay sesler ilk kullanımda indirilir. WAV için de bu sesler kullanılır.|神经语音首次使用时下载。WAV 使用神经语音。|Vozes neurais são baixadas no primeiro uso. O WAV usa voz neural.|Нейронные голоса загружаются при первом использовании. Для WAV используется нейронный голос.
+Preparing voice…|Preparando la voz…|Stimme wird geladen…|Ses hazırlanıyor…|正在准备语音…|Preparando a voz…|Подготовка голоса…
+Device fallback voice|Voz del dispositivo|Gerätestimme|Cihaz sesi|设备语音|Voz do dispositivo|Голос устройства
+Voice unavailable. Try another voice or check your connection.|Voz no disponible. Elige otra o verifica tu conexión.|Stimme nicht verfügbar. Andere Stimme wählen oder Verbindung prüfen.|Ses kullanılamıyor. Başka bir ses seçin veya bağlantıyı denetleyin.|语音不可用。请选择其他声音或检查网络。|Voz indisponível. Escolha outra ou verifique sua conexão.|Голос недоступен. Выберите другой или проверьте подключение.`)

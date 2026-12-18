@@ -8,7 +8,7 @@ function safeURL(v){
  try{const u=new URL(v);return u.protocol==='https:'?u.href:''}catch{return ''}
 }
 function clearSound(){
- readingVoice++
+ readingVoice++;window.schoolSpeech?.stop()
  window.speechSynthesis?.cancel()
  $$('main audio').forEach(a=>a.pause())
  $$('[data-quick="listen"]').forEach(b=>{if(b.dataset.reading){b.innerHTML=ico('Volume2',17)+t('Écouter','Listen');delete b.dataset.reading}})
@@ -30,7 +30,7 @@ function resetReader(){
 }
 function note(area,txt){area.querySelector('.note').textContent=txt}
 function progressLine(){return `<div class="progressLine"><small class="note" role="status"></small><button class="cancelRead" type="button" data-quick="cancel" hidden>${t('Annuler','Cancel')}</button></div>`}
-function controls(){return `<div class="buttonRow">${quickButton('listen',t('Écouter','Listen'),'Volume2','green')}${quickButton('copy',t('Copier','Copy'),'Copy')}${quickButton('text',t('Texte','Text'),'Download')}${quickButton('wav',t('Voix WAV','WAV voice'),'AudioLines')}</div>`}
+function controls(){return `<div class="buttonRow">${quickButton('listen',t('Écouter','Listen'),'Volume2','green')}${quickButton('copy',t('Copier','Copy'),'Copy')}${quickButton('text',t('Texte','Text'),'Download')}${quickButton('wav',t('Voix WAV','WAV voice'),'AudioLines')}</div>${schoolSpeech.controls()}`}
 const warning=()=>t('Les modèles de traduction et de voix se téléchargent sur cet appareil au premier usage et peuvent nécessiter plusieurs centaines de Mo.','Translation and speech models download to this device on first use and may need several hundred MB.')
 function quickScreen(){
  clearSound()
@@ -55,6 +55,7 @@ function quickScreen(){
  <div class="readerFoot">${button('publications',t('Voir les publications','View posts'),'BookOpen','light')}${quickButton('advanced',t('Studio avancé','Advanced studio'),'SlidersHorizontal')}</div></section>`
  const out=$('.translateBox .result')
  out.value=quick.result||'';out.lang=dest
+ schoolSpeech.refresh($('.translateBox'))
  const mode=$('#privateMode')
  $('.translateBox [data-quick=translate]').setAttribute('aria-describedby','privacyNote')
  function tell(){ $('#privacyNote').textContent=mode.checked?warning():t('Si nécessaire, le texte ou la transcription est envoyé à MyMemory. L’audio reste sur votre appareil.','If needed, text or transcripts go to MyMemory. Audio stays on your device.') }
@@ -75,7 +76,7 @@ function quickScreen(){
  $('#fromQuick').onchange=e=>{
   const previous=quick.from
   quick.from=e.target.value;clearSound();abortRead();$('.result').value='';note($('.translateBox'),'')
-  if($('#toQuick').value===quick.from){$('#toQuick').value=previous;$('.result').lang=previous}
+  if($('#toQuick').value===quick.from){$('#toQuick').value=previous;$('.result').lang=previous;schoolSpeech.refresh($('.translateBox'))}
  }
 }
 function postScreen(){
@@ -103,6 +104,7 @@ async function loadPosts(version){
   postOffset+=8
   if(!earlier.length){section.innerHTML+=`<div class="noPosts">${ico('BookOpen',36)}<h2>${t('Aucun message pour le moment','No messages yet')}</h2>${button('rencontres',t('Nos rencontres','Our gatherings'),'CalendarDays','light')}</div>`;return}
   section.insertAdjacentHTML('beforeend',earlier.slice(last).map((p,i)=>postCard(p,i+last)).join(''))
+  section.querySelectorAll('[data-reader]').forEach(schoolSpeech.refresh)
   if(data.length>8)$('#moreArea').innerHTML=quickButton('more',t('Voir plus','Show more'))
   if(lang!=='fr'){
    const remaining=[]
@@ -144,13 +146,13 @@ function getResult(area){
 }
 function showResult(area,text,to,audio=false){
  const out=area.querySelector('.result')
- if(out.tagName==='TEXTAREA'){out.value=text;out.lang=to;return}
+ if(out.tagName==='TEXTAREA'){out.value=text;out.lang=to;schoolSpeech.refresh(area);return}
  area.querySelector('.resultWrap').hidden=false
  area.querySelector('.postCopy').hidden=true
  const p=earlier[area.dataset.post]
  const lines=text.split('\n\n')
  area.querySelector('.postTitle').textContent=audio?p.title:lines[0]||p.title
- out.lang=to;out.textContent=text;out.dataset.full=text
+ out.lang=to;out.textContent=text;out.dataset.full=text;schoolSpeech.refresh(area)
  area.querySelector('.typeTag').textContent=(audio?t('Audio transcrit','Transcribed audio'):t('Traduction','Translation'))+' · '+visitorLanguages[to]
  if(!audio&&lines.length>1)out.textContent=lines.slice(1).join('\n\n')
  if(!audio&&lines.length===1)out.textContent=''
@@ -161,7 +163,7 @@ function originalView(area){
  area.querySelector('.postCopy').hidden=false
  area.querySelector('.resultWrap').hidden=true
  area.querySelector('.result').textContent=''
- note(area,'')
+ schoolSpeech.refresh(area);note(area,'')
 }
 async function workerCall(task,payload){
  if(task.abort.signal.aborted)throw Error()
@@ -180,30 +182,9 @@ async function workerCall(task,payload){
   }),payload.action==='translate'?120000:600000,task.abort.signal)
  }finally{task.w?.terminate();task.w=null;task.stop=null;URL.revokeObjectURL(source)}
 }
-function splitSpeech(text){
- return text.match(/[\s\S]{1,195}(?:[.!?。！？]\s*|\s|$)|[\s\S]{1,195}/gu)||[]
-}
-function readAloud(area,text,to){
- const control=area.querySelector('[data-quick=listen]')
- if(control.dataset.reading==='yes'&&window.speechSynthesis?.speaking){clearSound();delete control.dataset.reading;return}
- clearSound()
- const id=readingVoice,synth=window.speechSynthesis
- const error=()=>{if(id!==readingVoice)return;note(area,t('Voix indisponible. Essayez la voix WAV.','Voice unavailable. Try WAV voice.'));clearSound()}
- if(!synth)return error()
- const voices=synth.getVoices().filter(v=>v.lang.toLowerCase().split(/[-_]/)[0]===to)
- const chosen=voices.find(v=>v.localService)||voices[0]
- if(!chosen&&synth.getVoices().length)return error()
- const pieces=splitSpeech(text)
- control.dataset.reading='yes';control.textContent=t('Arrêter','Stop')
- const next=()=>{
-  if(id!==readingVoice)return
-  if(!pieces.length){clearSound();return}
-  const part=new SpeechSynthesisUtterance(pieces.shift());part.lang=to==='zh'?'zh-CN':to
-  if(chosen)part.voice=chosen
-  part.rate=.96;part.onend=next;part.onerror=error
-  synth.speak(part)
- }
- next()
+function readAloud(area,text,code){
+ if(readingTask?.area===area)abortRead()
+ return schoolSpeech.play(area,text,code)
 }
 async function perform(area,action,automatic=false){
  if(automatic&&readingTask)return
@@ -223,10 +204,19 @@ async function perform(area,action,automatic=false){
    const text=getResult(area)
    if(!text)throw Error('empty')
    const target=area.querySelector('.resultWrap')?.hidden?'fr':area.querySelector('.result').lang||to
-   const clips=await workerCall(task,{action:'generate',voice:langs[target][2],inputs:splitSpeech(text)})
-   const pieces=[]
-   for(const blob of clips.blobs){if(!valid())return;pieces.push({start:0,data:await mono(blob,22050)})}
-   if(valid()){download('EMPD-'+target+'.wav',wav(pieces,22050));note(area,'')}
+   const voice=schoolSpeech.selected(target)
+   const lines=schoolSpeech.phrases(text,target),pieces=[]
+   task.speed=schoolSpeech.rate(target)
+   let position=0
+   const sampleRate=voice.startsWith('kokoro:')?24000:22050
+   for(const [i,sentence] of lines.entries()){
+    if(!valid())return
+    note(area,t('Préparation de la voix…','Preparing voice…')+' '+(i+1)+' / '+lines.length)
+    const clip=await schoolSpeech.generate(task,voice,sentence)
+    const data=clip.samples||await mono(clip.blob,sampleRate)
+    pieces.push({start:position,data});position+=data.length/sampleRate+.16
+   }
+   if(valid()){download('EMPD-'+target+'.wav',wav(pieces,sampleRate));note(area,'')}
    return
   }
   if(p&&!sound&&action==='translate'&&to!=='fr'){
@@ -286,6 +276,7 @@ document.addEventListener('click',async e=>{
  if(key!=='listen')clearSound()
  if(key==='source'){area.dataset.chosen='1';abortRead();originalView(area);return}
  if(['translate','audio','wav','original'].includes(key))return perform(area,key)
+ if(key==='listen'&&readingTask?.area===area)abortRead()
  const text=getResult(area)
  if(!text)return note(area,t('Ajoutez du texte ou un audio.','Add some text or audio.'))
  const code=area.querySelector('.resultWrap')?.hidden?'fr':area.querySelector('.result').lang||area.querySelector('.readerLang').value
