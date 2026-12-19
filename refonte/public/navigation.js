@@ -8,7 +8,7 @@ function schoolVision(){
 }
 function answers(){
  return `<section class="soft"><div class="wrap block faq"><div class="eyebrow">${t('Réponses rapides','Quick answers')}</div>${detail([
- [label('rencontres'),t('Jeudi et vendredi, de 17 h à 18 h','Thursdays and Fridays, 5 to 6 pm')+' · Happi, Odza, Yaoundé. '+ext(maps,t('Itinéraire','Directions'))],
+ [label('rencontres'),t('Jeudi et vendredi, de 17 h à 18 h','Thursdays and Fridays, 5 to 6 pm')+' · Happi, Odza, Yaoundé. '+placeLink(true,t('Itinéraire','Directions'))],
  [memberLabel(),'<a href="/connexion.html?mode=signup">'+t('Créer un compte','Create account')+'</a> · <a href="/connexion.html">'+t('Se connecter','Sign in')+'</a>'],
  [label('studio'),t('Choisissez un audio ou collez un texte. Écoutez la traduction dans votre langue.','Choose audio or paste text and listen to the translation in your language.')+' <a href="#studio">'+t('Traduire maintenant','Translate now')+'</a>'],
  [label('contact'),ext(whLink(),'WhatsApp · +237 675 85 06 99')+' · '+ext(fb,'Facebook')]

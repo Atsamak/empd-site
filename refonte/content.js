@@ -69,3 +69,18 @@ window.schoolPost=async id=>{
 }
 window.extractPublication=async(...args)=>(await import('./extract.js')).extract(...args)
 window.addEventListener('storage',e=>{if(e.key==='gswg-publication')until=0})
+
+let locationVersion=0
+async function readCampus(){
+ if(!db)return
+ const version=++locationVersion
+ try{
+  const {data,error}=await db.from('site_settings').select('setting_value').eq('setting_key',window.campus.key).limit(1).abortSignal(AbortSignal.timeout(9000))
+  if(version===locationVersion&&!error)window.campus.set(data?.[0]?.setting_value)
+ }catch{}
+}
+readCampus()
+window.addEventListener('storage',e=>{if(e.key==='gswg-campus-updated')readCampus()})
+window.addEventListener('pageshow',e=>{if(e.persisted)readCampus()})
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)readCampus()})
+window.addEventListener('hashchange',()=>{if(['#accueil','#contact','#rencontres'].includes(location.hash))readCampus()})

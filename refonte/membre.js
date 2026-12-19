@@ -1,3 +1,4 @@
+import {previewPlace} from './place-editor.js'
 import {supabase as client,supabaseConfigured} from '../supabaseClient.js'
 
 import './activite.js'
@@ -10,8 +11,8 @@ const T=(fr,en)=>locale.translate(fr,en,lang)
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const memberPath='/espace-membre.html'
 const callback=location.origin+memberPath
-const publishing=location.hash==='#publier'
-const destination=memberPath+(publishing?'#publier':'')
+const taskAnchor=['#publier','#localisation'].includes(location.hash)?location.hash:''
+const destination=memberPath+taskAnchor
 const search=new URLSearchParams(location.search)
 const fragment=new URLSearchParams(location.hash.slice(1))
 const expired=search.has('error')||fragment.has('error')
@@ -233,8 +234,9 @@ async function start(){
   const {data,error}=await client.auth.getSession()
   if(error)throw error
   if(!data.session){
-   if(isMemberPage&&!expired){location.replace('/connexion.html'+(publishing?'#publier':''));return}
+   if(isMemberPage&&!expired){location.replace('/connexion.html'+taskAnchor);return}
    form(active);listProviders()
+   if(!expired&&taskAnchor==='#localisation')previewPlace()
    if(expired){history.replaceState(null,'','/connexion.html');fail({code:'otp_expired'})}
    return
   }

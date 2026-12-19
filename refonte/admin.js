@@ -1,3 +1,4 @@
+import {editPlace} from './place-editor.js'
 import {editor as showComposer,typeButtons} from './publish.js'
 import {supabase as db} from '../supabaseClient.js'
 const T=(fr,en)=>window.schoolLocale.translate(fr,en)
@@ -29,7 +30,7 @@ export function mountAdmin(user,host){
  root.className='wrap mgmt';root.id='gestion'
  host.after(root)
  root.innerHTML=`<div class="mgrHead"><div><div class="eyebrow">${T('Administration','Administration')}</div><h2>${T('Tableau de bord','Dashboard')}</h2></div>
- <div class="buttonRow">${btn('refresh',T('Actualiser','Refresh'))}${btn('invite',T('Ajouter un membre','Add member'),'green')}${btn('new',T('Nouvelle publication','New post'),'gold')}</div></div>
+ <div class="buttonRow">${btn('refresh',T('Actualiser','Refresh'))}${btn('location',T('Position de l’école','School location'))}${btn('invite',T('Ajouter un membre','Add member'),'green')}${btn('new',T('Nouvelle publication','New post'),'gold')}</div></div>
  <div id="numbers"></div>
  <div class="mgrNav">${btn('members',T('Membres','Members'))}${btn('connections',T('Connexions','Sign-ins'))}${btn('posts',T('Publications','Posts'))}</div>
  <div class="notice" id="message" role="status"></div>
@@ -209,6 +210,7 @@ export function mountAdmin(user,host){
   if(k==='state'){publicationFilter=b.dataset.view;postPage=0;return postsList()}
   if(k==='olderPage'||k==='newerPage'){postPage+=k==='olderPage'?-1:1;return postsList()}
   if(k==='refresh')return tab==='posts'?postsList():getMembers()
+  if(k==='location')return editPlace(dialog,value=>{busy=value})
   if(k==='invite')return invite()
   if(k==='channel')return channel()
   if(k==='close')return clean()
@@ -229,5 +231,6 @@ export function mountAdmin(user,host){
   if(document.hidden||tab==='posts'||dialog.open)return
   getMembers(true)
  },60000)
- if(['#gestion','#publier'].includes(location.hash))root.scrollIntoView()
+ if(['#gestion','#publier','#localisation'].includes(location.hash))root.scrollIntoView()
+ if(location.hash==='#localisation')editPlace(dialog,value=>{busy=value})
 }

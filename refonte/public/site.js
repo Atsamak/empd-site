@@ -22,7 +22,7 @@ function getPref(k,d){try{return localStorage.getItem('empd-'+k)||d}catch(e){ret
 function setPref(k,v){try{localStorage.setItem('empd-'+k,v);return true}catch(e){return false}}
 let lang=window.schoolLocale.active
 const t=(fr,en)=>window.schoolLocale.translate(fr,en,lang)
-const maps='https://www.google.com/maps/search/?api=1&query=Happi%2C%20Odza%2C%20Yaound%C3%A9%2C%20Cameroun'
+const placeLink=(directions,txt,cls='',ic='')=>ext(campus.link(campus.pin,directions),txt,cls,ic).replace('<a ',directions?'<a data-school-place="route" ':'<a data-school-place="map" ')
 const wa='https://wa.me/237675850699?text='
 const fb='https://www.facebook.com/profile.php?id=61596600937529'
 const routeNames={
@@ -191,7 +191,7 @@ function gatheringStrip(){
  <a class="nextDate" href="#rencontres"><span class="paperDate" aria-hidden="true"><b>${day}</b><span>${month}</span></span>
  <div><small class="subLabel ${m.active?'isNow':''}">${m.active?t('Rencontre en cours','Happening now'):t('Prochaine rencontre','Next gathering')}</small><h2><time datetime="${m.start.toISOString()}">${dateName(m.start,false)}</time></h2></div></a>
  <div class="nextTime">${ico('Clock3',22)}<div><b>${hours()}</b><small>${t('Heure du Cameroun','Cameroon time')}</small>${localHours(m)}</div></div>
- <a class="nextPlace" target="_blank" rel="noopener noreferrer" href="${maps}">${ico('MapPin',22)}<div><b>Happi, Odza</b><small>Yaoundé · ${t('Cameroun','Cameroon')}</small></div></a>
+ <a class="nextPlace" target="_blank" rel="noopener noreferrer" data-school-place="route" href="${campus.link(campus.pin,true)}">${ico('MapPin',22)}<div><b>Happi, Odza</b><small>Yaoundé · ${t('Cameroun','Cameroon')}</small></div></a>
  <button type="button" class="btn addMeeting" data-action="calendar">${ico('CalendarDays',19)}${t('Ajouter au calendrier','Add to calendar')}</button>
  </div></section>`
 }
@@ -200,12 +200,12 @@ function meetingPanel(){
  return `<div class="meeting"><div class="meetText"><div class="eyebrow">${m.active?t('Rencontre en cours','Happening now'):t('Prochaine rencontre','Next gathering')}</div>
  <h2>${dateName(m.start,false)}</h2><p>${ico('Clock3',18)}${hours()} · ${t('Heure du Cameroun','Cameroon time')}</p>${localHours(m)}<p>${ico('MapPin',18)}${t('Centre EMPD, Happi, Odza, Yaoundé','GSWG Centre, Happi, Odza, Yaoundé')}</p></div>
  <div class="actions">${route==='rencontres'?`<button data-action="calendar" class="btn gold">${ico('CalendarDays')}${t('Ajouter au calendrier','Add to calendar')}</button>`:button('rencontres',t('Voir le programme','View schedule'),'CalendarDays','gold')}
- ${ext(maps,t('Itinéraire','Directions'),'btn outline','MapPin')}</div></div>`
+ ${placeLink(true,t('Itinéraire','Directions'),'btn outline','MapPin')}</div></div>`
 }
 function calendar(i=0){
  const m=upcoming()[i]
  const iso=d=>d.toISOString().replace(/[-:]/g,'').split('.')[0]+'Z'
- download('EMPD-'+iso(m.start).slice(0,8)+'.ics',['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//EMPD//Rencontres//FR','BEGIN:VEVENT','UID:'+iso(m.start)+'-rencontre@wswg.cm','DTSTAMP:'+iso(new Date()),'DTSTART:'+iso(m.start),'DTEND:'+iso(m.end),'SUMMARY:'+t('Rencontre biblique EMPD','GSWG Bible gathering'),'LOCATION:Centre EMPD - Happi - Odza - Yaoundé','END:VEVENT','END:VCALENDAR',''].join('\r\n'),'text/calendar;charset=utf-8')
+ download('EMPD-'+iso(m.start).slice(0,8)+'.ics',['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//EMPD//Rencontres//FR','BEGIN:VEVENT','UID:'+iso(m.start)+'-rencontre@wswg.cm','DTSTAMP:'+iso(new Date()),'DTSTART:'+iso(m.start),'DTEND:'+iso(m.end),'SUMMARY:'+t('Rencontre biblique EMPD','GSWG Bible gathering'),'LOCATION:Centre EMPD - Happi - Odza - Yaoundé',...(campus.pin?['GEO:'+campus.pin.latitude+';'+campus.pin.longitude]:[]),'END:VEVENT','END:VCALENDAR',''].join('\r\n'),'text/calendar;charset=utf-8')
 }
 function upcoming(){
  let list=[nextMeeting()]
@@ -257,7 +257,9 @@ function contact(){
  `<section class="wrap split contact"><div><div class="eyebrow">Yaoundé · ${t('Cameroun','Cameroon')}</div><h2>${t('Venir au centre','Visit the centre')}</h2>
  <p>${ico('MapPin')}Happi, Odza, Yaoundé</p><p>${ico('Clock3')}${t('Jeudi et vendredi, de 17 h à 18 h','Thursdays and Fridays, 5 to 6 pm')}</p>
  <p>${ico('Phone')}<a href="tel:+237675850699">+237 675 85 06 99</a></p>
- <div class="actions">${ext(maps,t('Voir sur la carte','Open map'),'btn green','MapPin')}${ext(fb,'Facebook','btn light')}${ext(whLink(),'WhatsApp','btn green','MessageCircle')}</div></div>
+ <div class="actions">${placeLink(true,t('Itinéraire','Directions'),'btn green','MapPin')}${placeLink(false,t('Voir sur la carte','Open map'),'btn light')}${ext(fb,'Facebook','btn light')}${ext(whLink(),'WhatsApp','btn green','MessageCircle')}</div>
+ <div id="campusMap" hidden><iframe loading="lazy" referrerpolicy="no-referrer" title="${t('Position de l’école','School location')}"></iframe>
+ <div><output></output><button type="button" data-action="copy-school">${ico('Copy',16)} ${t('Copier les coordonnées','Copy coordinates')}</button></div></div></div>
  <form class="panel" id="contactForm"><h2>${t('Écrire sur WhatsApp','Message on WhatsApp')}</h2>
  <label>${t('Votre nom','Your name')}<input name="name" maxlength="70" autocomplete="name" required></label>
  <label>${t('Votre message','Your message')}<textarea name="message" maxlength="1400" rows="4" required>${esc(t('Bonjour, je souhaite participer à une rencontre de l’EMPD.','Hello, I would like to attend a GSWG gathering.'))}</textarea></label>
@@ -307,6 +309,7 @@ function render(scroll=true){
   if(route==='contact')main.insertAdjacentHTML('beforeend',answers())
   if($('.meeting,.nextGathering')){const initial=nextMeeting();meetTimer=setInterval(()=>{const m=nextMeeting();if(+m.start!==+initial.start||m.active!==initial.active)render(false)},20000)}
  }
+ campus.refresh()
  refreshTools()
  if(scroll)window.scrollTo(0,0)
  if(location.hash.includes('?vision'))$('#vision')?.scrollIntoView()
@@ -349,6 +352,12 @@ document.addEventListener('click',e=>{
  if(act==='search')siteSearch()
  if(act==='bell')noticeCenter()
  if(act==='geo')locateVisitor(true)
+ if(act==='copy-school'&&campus.pin){
+  const point=campus.text(campus.pin)
+  const manual=()=>window.prompt(t('Copier les coordonnées','Copy coordinates'),point)
+  if(!navigator.clipboard?.writeText)return manual()
+  navigator.clipboard.writeText(point).then(()=>toast(t('Texte copié','Text copied'))).catch(manual)
+ }
 })
 document.addEventListener('keydown',e=>{
  if(e.key==='Escape')closeMenus()

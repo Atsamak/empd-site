@@ -81,5 +81,6 @@
  }
  window.addEventListener('click',e=>{if(e.target.closest('[data-action=lang]'))stop()},true)
  window.addEventListener('change',e=>{if(e.target.id==='toggleLanguage')stop()},true)
- window.askRegion()
+ // On the pin editor, the dedicated button requests a single high-accuracy reading.
+ if(location.hash!=='#localisation')window.askRegion()
 })()
