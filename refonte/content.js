@@ -23,6 +23,7 @@ async function collect(build){
 }
 let index,until=0
 window.schoolCatalogue=(force=false)=>{
+ if(!db)return Promise.resolve({error:true,feed:[],posts:[],gallery:[],videos:[],resources:[]})
  if(!force&&index&&until>Date.now())return index
  until=Date.now()+60000
  index=Promise.allSettled([

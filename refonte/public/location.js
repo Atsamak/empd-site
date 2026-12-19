@@ -1,10 +1,13 @@
 'use strict'
-// Country outlines from Natural Earth 1:110m, public domain. Coordinates stay in this browser.
+// Natural Earth country outlines, public domain. The browser performs the lookup locally.
 ;(()=>{
- const prefs=window.schoolLocale
- let revision=0
- function dismissed(){try{return !!localStorage.getItem('empd-geo-prompt')}catch{return false}}
- function dismiss(){revision++;try{localStorage.setItem('empd-geo-prompt','done')}catch{}document.querySelector('.geoAsk')?.remove()}
+ const prefs=window.schoolLocale,T=prefs.translate
+ let revision=0,started=false,outline,timeout
+ const sessionKey='gswg-position-declined'
+ function declined(){try{return sessionStorage.getItem(sessionKey)==='1'}catch{return false}}
+ function remember(no){try{if(no)sessionStorage.setItem(sessionKey,'1');else sessionStorage.removeItem(sessionKey)}catch{}}
+ function hide(){clearTimeout(timeout);document.querySelector('.geoAsk')?.remove()}
+ function stop(){revision++;hide()}
  function inside(x,y,ring){
   let inn=false
   for(let i=0,j=ring.length-1;i<ring.length;j=i++){
@@ -13,45 +16,70 @@
   }
   return inn
  }
- window.locateVisitor=async()=>{
-  const id=++revision
-  const prompt=document.querySelector('.geoAsk')
-  if(prompt)prompt.setAttribute('aria-busy','true')
-  const T=prefs.translate
-  const notify=window.toast||((msg)=>{const n=document.createElement('small');n.textContent=msg;document.querySelector('#header').after(n)})
-  try{
-   const {coords:c}=await new Promise((resolve,reject)=>navigator.geolocation.getCurrentPosition(resolve,reject,{enableHighAccuracy:false,timeout:8000,maximumAge:0}))
-   const countries=await fetch('/regions.json',{signal:AbortSignal.timeout(6000)}).then(r=>r.json())
-   const ring=r=>inside(c.longitude,c.latitude,r)
-   const locale=countries.find(([,rings])=>ring(rings[0])&&!rings.slice(1).some(ring))?.[0]
-   if(!locale)throw Error()
-   if(id!==revision)return
-   dismiss()
-   if(document.querySelector('#toggleLanguage')){
-    const select=document.querySelector('#toggleLanguage')
-    select.value=locale;select.dispatchEvent(new Event('change'))
-   }else{
-    const btn=document.querySelector('[data-action=lang][data-id="'+locale+'"]')
-    btn?.click()
-   }
-   notify(prefs.languages[locale])
-  }catch{
-   if(id===revision){dismiss();notify(T('Position indisponible. Vous pouvez choisir votre langue.','Location unavailable. You can choose your language.'))}
-  }
- }
- window.askRegion=()=>{
-  if(!prefs.auto||dismissed()||!navigator.geolocation||document.querySelector('.geoAsk'))return
-  const host=document.querySelector('#hero')||document.querySelector('.account #header')
-  if(!host)return
-  const T=prefs.translate
+ function hint(retry=false){
+  hide()
   const row=document.createElement('aside')
   row.className='geoAsk'
-  row.innerHTML=`<span>${T('Adapter la langue à votre position ?','Use your location for language?')}</span><button type="button">${T('Ma position','My location')}</button><button type="button">${T('Fermer','Close')}</button>`
-  row.children[1].onclick=window.locateVisitor
-  row.children[2].onclick=dismiss
-  host.after(row)
+  row.setAttribute('role','status')
+  const copy=document.createElement('span')
+  copy.textContent=retry?T('Adapter la langue à votre position ?','Use your location for language?'):T('Position indisponible. Vous pouvez choisir votre langue.','Location unavailable. You can choose your language.')
+  row.append(copy)
+  if(retry){
+   const allow=document.createElement('button')
+   allow.type='button';allow.textContent=T('Ma position','My location')
+   allow.onclick=()=>locate(true)
+   row.append(allow)
+  }
+  const close=document.createElement('button')
+  close.type='button';close.textContent=T('Fermer','Close');close.onclick=()=>{remember(true);stop()}
+  row.append(close)
+  document.body.append(row)
+  if(!retry)timeout=setTimeout(hide,6400)
  }
- document.addEventListener('click',e=>{if(e.target.closest('[data-action=lang]'))dismiss()})
- document.addEventListener('change',e=>{if(e.target.id==='toggleLanguage')dismiss()})
- window.addEventListener('DOMContentLoaded',async()=>{await prefs.ready;window.askRegion()})
+ async function locate(requested=true,restart=false){
+  if(!requested&&!prefs.auto)return
+  stop()
+  const id=revision
+  if(restart)remember(false)
+  if(!navigator.geolocation||!window.isSecureContext){if(requested)hint();return}
+  let permission
+  try{permission=await navigator.permissions?.query({name:'geolocation'})}catch{}
+  if(id!==revision)return
+  if(permission?.state==='denied'){if(requested||restart)hint();return}
+  if(!restart&&!requested&&declined()&&permission?.state!=='granted')return
+  try{
+   const {coords}=await new Promise((yes,no)=>navigator.geolocation.getCurrentPosition(yes,no,{enableHighAccuracy:false,timeout:8500,maximumAge:300000}))
+   if(id!==revision)return
+   outline??=fetch('/regions.json',{signal:AbortSignal.timeout(6000)}).then(r=>{
+    if(!r.ok)throw Error()
+    return r.json()
+   }).catch(err=>{outline=null;throw err})
+   const countries=await outline
+   if(id!==revision)return
+   const ring=r=>inside(coords.longitude,coords.latitude,r)
+   const code=countries.find(([,rings])=>ring(rings[0])&&!rings.slice(1).some(ring))?.[0]
+   if(!code)throw Error()
+   remember(false);hide()
+   prefs.position(code,requested)
+   if(requested)window.toast?.(prefs.languages[code])
+  }catch(error){
+   if(id!==revision)return
+   remember(true)
+   if(requested||restart)hint()
+   else if(error?.code===1&&permission?.state==='prompt'&&/gesture|activation|interaction/i.test(error.message||''))hint(true)
+  }
+ }
+ window.locateVisitor=locate
+ window.askRegion=()=>{
+  if(started||!prefs.auto)return
+  if(document.visibilityState==='hidden'){
+   document.addEventListener('visibilitychange',window.askRegion,{once:true})
+   return
+  }
+  started=true
+  locate(false)
+ }
+ window.addEventListener('click',e=>{if(e.target.closest('[data-action=lang]'))stop()},true)
+ window.addEventListener('change',e=>{if(e.target.id==='toggleLanguage')stop()},true)
+ window.askRegion()
 })()

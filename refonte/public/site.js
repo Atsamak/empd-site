@@ -38,7 +38,7 @@ const pages={
 const siteName=()=>t('École Mondiale de la Parole de Dieu','Global School of the Word of God')
 const otherName=()=>t('Global School of the Word of God','École Mondiale de la Parole de Dieu')
 const brandTitle=()=>siteName()+t(' (EMPD) · ',' (GSWG) · ')+otherName()+t(' (GSWG)',' (EMPD)')
-const logo=()=>`<a href="#accueil" class="logo" aria-label="${brandTitle()}"><img src="media/embleme.webp" width="62" height="62" alt=""><span class="initials">${t('EMPD','GSWG')}<span>${t('GSWG','EMPD')}</span></span></a>`
+const logo=()=>window.schoolBrand(lang,'#accueil')
 const memberLabel=()=>t('Espace membre','Member area')
 const personIcon='<svg width="19" height="19" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" fill="none" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/></svg>'
 const memberLink=()=>`<a href="/connexion.html" class="btn green memberLink" aria-label="${memberLabel()}">${personIcon}<span>${memberLabel()}</span></a>`
@@ -97,6 +97,8 @@ document.addEventListener('visibilitychange',armCarousel)
 motionPreference?.addEventListener?.('change',e=>{if(e.matches){paused=true;armCarousel()}})
 let route='accueil',slide=0,meetTimer
 function head(){
+ const tools=`<button type="button" class="navTool" data-action="search" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k" aria-label="${t('Rechercher','Search')}" title="${t('Rechercher','Search')}">${ico('Search',21)}</button>
+ <button type="button" class="navTool" data-action="bell" aria-haspopup="dialog" aria-label="${t('Notifications','Notifications')}" title="${t('Notifications','Notifications')}">${ico('Bell',20)}<span class="newsCount" hidden></span></button>`
  const link=k=>`<a href="#${k}" ${route===k?'aria-current="page"':''}>${label(k)}</a>`
  const group=(k,keys)=>`<div class="group"><button type="button" class="dropbtn ${keys.includes(route)?'current':''}" data-action="menu" aria-expanded="false">${label(k)} ${ico('ChevronDown',15)}</button><div class="drop" hidden>${keys.map(id=>`<a href="#${id}">${ico(pages[id][1],18)}${label(id)}</a>`).join('')}</div></div>`
  $('#header').innerHTML=`<div class="wrap bar">${logo()}
@@ -105,16 +107,19 @@ function head(){
  ${group('medias',['tv','louange','galerie','enseignements'])}
  ${group('ressources',['ressources','rencontres','studio'])}
  ${link('contact')}
+ <div class="menuExtras">
+ <button data-action="search">${ico('Search',20)}${t('Rechercher','Search')}</button>
+ <button data-action="bell">${ico('Bell',20)}${t('Notifications','Notifications')}<span class="newsCount" hidden></span></button>
+ <a href="/connexion.html">${personIcon}${memberLabel()}</a></div>
  </nav>
  <div class="utilities">
- <button type="button" class="navTool" data-action="search" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k" aria-label="${t('Rechercher','Search')}" title="${t('Rechercher','Search')}">${ico('Search',21)}</button>
- <button type="button" class="navTool" data-action="bell" aria-haspopup="dialog" aria-label="${t('Notifications','Notifications')}" title="${t('Notifications','Notifications')}">${ico('Bell',20)}<span class="newsCount" hidden></span></button>
+ ${tools}
  <div class="group language"><button type="button" aria-label="${t('Langue du site','Site language')}" class="dropbtn" data-action="menu" aria-expanded="false">${ico('Globe',18)} ${lang.toUpperCase()}${ico('ChevronDown',14)}</button><div class="drop" hidden>
  ${Object.entries(window.schoolLocale.languages).map(([id,name])=>`<button data-action="lang" lang="${id}" data-id="${id}">${name}${id===lang?ico('Check',17):''}</button>`).join('')}<button class="geoMode" data-action="lang" data-id="auto">${t('Automatique','Automatic')}${window.schoolLocale.auto?ico('Check',17):''}</button><button data-action="geo">${t('Ma position','My location')}${ico('MapPin',16)}</button></div></div>
  ${memberLink()}
  <button class="mobileOnly round burger" data-action="mobile" aria-expanded="false" aria-controls="nav" aria-label="Menu">${ico('Menu',25)}</button></div></div>`
  const col=(title,keys)=>`<div><strong>${title}</strong>${keys.map(link).join('')}</div>`
- $('#footer').innerHTML=`<div class="wrap"><div class="footrow"><div>${logo()}<p>${siteName()}<br>${otherName()}</p><a class="domain" href="https://www.wswg.cm/">wswg.cm</a></div>
+ $('#footer').innerHTML=`<div class="wrap"><div class="footrow"><div>${logo()}<a class="domain" href="https://www.wswg.cm/">wswg.cm</a></div>
  ${col(t('L’école','School'),['ecole','rencontres','publications','contact'])}
  ${col(t('Découvrir','Explore'),['enseignements','tv','louange','galerie'])}
  <div><strong>${label('ressources')}</strong><a href="/connexion.html">${memberLabel()}</a>${link('ressources')}${link('studio')}${ext(whLink(),'WhatsApp')}${ext(fb,'Facebook')}</div></div>
@@ -127,19 +132,20 @@ const slides=()=>[
 ]
 function hero(){
  const [img,tag,l1,l2,desc,key,cta,ic]=slides()[slide]
- return `<div class="wall wall${slide}"><img src="media/${img}.webp" alt="" fetchpriority="high"></div>
+ return `${window.bannerPhoto(img,slide)}
  <div class="wrap heroInner"><div class="heroCopy" aria-live="polite"><div class="eyebrow">${tag}</div>
- <h1>${l1} <br><em>${l2}</em></h1>${slide===0?`<div class="alternate" lang="${t('en','fr')}"><strong>${t('GSWG','EMPD')}</strong>${otherName()}</div>`:''}<p>${desc}</p>
+ <h1>${l1} <br><em>${l2}</em></h1><p>${desc}</p>
  <div class="actions">${button(key,cta,ic,'gold')}${button('rencontres',t('Nos rencontres','Our gatherings'),'CalendarDays','outline')}</div></div>
- <div class="heroControls"><div class="points">${slides().map((s,i)=>`<button data-action="slide" data-id="${i}" aria-label="${s[2]} ${s[3]}" aria-pressed="${slide===i}"></button>`).join('')}</div>
+ <div class="heroControls"><div class="points"><span aria-hidden="true">0${slide+1}</span>${slides().map((s,i)=>`<button data-action="slide" data-id="${i}" aria-label="${s[2]} ${s[3]}" aria-pressed="${slide===i}"></button>`).join('')}<span aria-hidden="true">03</span></div>
  <div class="pair"><button type="button" class="round autoToggle" data-action="motion" aria-label="${playLabel()}">${ico(paused?'Play':'Pause',17)}</button>${[-1,1].map(i=>`<button class="round" data-action="slide" data-id="${(slide+i+3)%3}" aria-label="${i===1?t('Image suivante','Next slide'):t('Image précédente','Previous slide')}">${ico(i===1?'ChevronRight':'ChevronLeft',22)}</button>`).join('')}</div></div></div>`
 }
 function tile(k){
  const [image,ic]=pages[k]
- return `<a class="tile" href="#${k}"><img src="media/${image}.webp" alt=""><div><span class="tileIcon">${ico(ic,23)}</span><h3>${k==='louange'?t('Louange & adoration','Praise & worship'):label(k)}</h3></div></a>`
+ return `<a class="tile" href="#${k}"><img src="media/${image}.webp" srcset="media/${image}-420.webp 420w, media/${image}.webp ${image==='bible'?801:764}w" sizes="(max-width:370px) 90vw, (max-width:1040px) 44vw, 22vw" alt="" decoding="async" loading="lazy"><span class="tileArrow">${ico('ChevronRight',20)}</span><div><span class="tileIcon">${ico(ic,23)}</span><h3>${k==='louange'?t('Louange & adoration','Praise & worship'):label(k)}</h3></div></a>`
 }
 function home(){
  return `<section id="hero" class="hero" aria-label="${siteName()}">${hero()}</section>
+ ${gatheringStrip()}
  <section class="wrap discover"><div class="sectionTitle"><h2>${t('Explorer l’EMPD','Explore GSWG')}</h2><span></span></div>
  <div class="tiles">${['enseignements','louange','tv','ressources'].map(tile).join('')}</div></section>
  <section class="wrap homeRead"><div class="readMark">${ico('AudioLines',29)}</div><div><h3>${t('Publications en plusieurs langues','Multilingual posts')}</h3><p>${t('Lisez les messages de l’école ou écoutez-les dans votre langue.','Read school messages or listen in your language.')}</p></div>${button('publications',t('Voir les publications','View posts'),'BookOpen','green')}</section>
@@ -149,7 +155,6 @@ function home(){
  <h2>${t('Une école à Yaoundé, ouverte au monde','A school in Yaoundé, open to the world')}</h2>
  <p>${t('À Happi, dans le quartier d’Odza, nous nous retrouvons chaque semaine pour étudier la Bible. Chacun peut venir avec ses questions et prendre part aux échanges.','In Happi, in the Odza neighbourhood, we meet every week to study the Bible. Bring your questions and take part in the conversation.')}</p>
  ${button('ecole',t('Connaître notre mission','Our mission'),'BookOpen')}</div></div></section>
- <section class="wrap block">${meetingPanel()}</section>
  <section class="community"><div class="wrap joinStrip">
  <div><div class="eyebrow">${t('Communauté EMPD','GSWG community')}</div>
  <h2>${t('Votre espace membre','Your member area')}</h2>
@@ -169,10 +174,31 @@ function nextMeeting(now=new Date()){
 }
 const dateName=(date,full=true)=>new Intl.DateTimeFormat(lang,{weekday:'long',day:'numeric',month:'long',...(full?{year:'numeric'}:{}),timeZone:'Africa/Douala'}).format(date)
 const hours=()=>t('17 h – 18 h','5 pm – 6 pm')
+function localHours(m){
+ const local=new Intl.DateTimeFormat(lang,{hour:'2-digit',minute:'2-digit',hourCycle:'h23'})
+ const day=new Intl.DateTimeFormat(lang,{weekday:'short',day:'numeric',month:'short'})
+ const shifted=new Intl.DateTimeFormat(lang,{timeZone:'Africa/Douala',weekday:'short',day:'numeric',month:'short'}).format(m.start)!==day.format(m.start)
+ if(m.start.getTimezoneOffset()===-60&&!shifted)return ''
+ const range=local.format(m.start)+' – '+local.format(m.end)
+ const value=shifted?day.format(m.start)+' · '+range:range
+ return `<small class="localTime">${t('Chez vous','Your time')} · ${esc(value)}</small>`
+}
+function gatheringStrip(){
+ const m=nextMeeting()
+ const day=String(m.start.getUTCDate()).padStart(2,'0')
+ const month=new Intl.DateTimeFormat(lang,{month:'short',timeZone:'Africa/Douala'}).format(m.start).replace(/\.$/,'')
+ return `<section class="nextGathering"><div class="wrap nextGrid">
+ <a class="nextDate" href="#rencontres"><span class="paperDate" aria-hidden="true"><b>${day}</b><span>${month}</span></span>
+ <div><small class="subLabel ${m.active?'isNow':''}">${m.active?t('Rencontre en cours','Happening now'):t('Prochaine rencontre','Next gathering')}</small><h2><time datetime="${m.start.toISOString()}">${dateName(m.start,false)}</time></h2></div></a>
+ <div class="nextTime">${ico('Clock3',22)}<div><b>${hours()}</b><small>${t('Heure du Cameroun','Cameroon time')}</small>${localHours(m)}</div></div>
+ <a class="nextPlace" target="_blank" rel="noopener noreferrer" href="${maps}">${ico('MapPin',22)}<div><b>Happi, Odza</b><small>Yaoundé · ${t('Cameroun','Cameroon')}</small></div></a>
+ <button type="button" class="btn addMeeting" data-action="calendar">${ico('CalendarDays',19)}${t('Ajouter au calendrier','Add to calendar')}</button>
+ </div></section>`
+}
 function meetingPanel(){
  const m=nextMeeting()
  return `<div class="meeting"><div class="meetText"><div class="eyebrow">${m.active?t('Rencontre en cours','Happening now'):t('Prochaine rencontre','Next gathering')}</div>
- <h2>${dateName(m.start,false)}</h2><p>${ico('Clock3',18)}${hours()} · ${t('Heure du Cameroun','Cameroon time')}</p><p>${ico('MapPin',18)}${t('Centre EMPD, Happi, Odza, Yaoundé','GSWG Centre, Happi, Odza, Yaoundé')}</p></div>
+ <h2>${dateName(m.start,false)}</h2><p>${ico('Clock3',18)}${hours()} · ${t('Heure du Cameroun','Cameroon time')}</p>${localHours(m)}<p>${ico('MapPin',18)}${t('Centre EMPD, Happi, Odza, Yaoundé','GSWG Centre, Happi, Odza, Yaoundé')}</p></div>
  <div class="actions">${route==='rencontres'?`<button data-action="calendar" class="btn gold">${ico('CalendarDays')}${t('Ajouter au calendrier','Add to calendar')}</button>`:button('rencontres',t('Voir le programme','View schedule'),'CalendarDays','gold')}
  ${ext(maps,t('Itinéraire','Directions'),'btn outline','MapPin')}</div></div>`
 }
@@ -222,7 +248,7 @@ function schedule(k){
  const calendarTitle=t('Jeudis et vendredis','Thursdays and Fridays')
  return pageHead(k,t('Chaque jeudi et chaque vendredi, de 17 h à 18 h au centre EMPD de Happi, à Odza.','Every Thursday and Friday from 5 to 6 pm at the GSWG centre in Happi, Odza.'),k==='rencontres'?t('Nos rencontres','Our gatherings'):t('La vie de l’école','School news'))+
  `<section class="wrap block">${meetingPanel()}<div class="dates"><h2>${calendarTitle}</h2><p>${t('Les heures indiquées sont celles de Yaoundé (UTC+1).','All times are local to Yaoundé (UTC+1).')}</p>
- ${upcoming().map((m,i)=>`<div class="dateRow"><b>${dateName(m.start)}</b><span>${hours()}</span><button class="btn light" data-action="calendar" data-id="${i}">${ico('CalendarDays',19)}${t('Ajouter au calendrier','Add to calendar')}</button></div>`).join('')}</div>
+ ${upcoming().map((m,i)=>`<div class="dateRow"><b>${dateName(m.start)}</b><span>${hours()}${localHours(m)}</span><button class="btn light" data-action="calendar" data-id="${i}">${ico('CalendarDays',19)}${t('Ajouter au calendrier','Add to calendar')}</button></div>`).join('')}</div>
  <div class="actions">${ext(fb,t('Les nouvelles sur Facebook','News on Facebook'),'btn green','Newspaper')}${button('contact',t('Contacter le centre','Contact the centre'),'MessageCircle','light')}</div>
  </section>`
 }
@@ -250,6 +276,7 @@ function photo(i){
 function about(){
  modal(`<h2>${t('À propos du site','About this website')}</h2>
  <p>${siteName()} · Happi, Odza, Yaoundé.</p><p>${t('Les images sont des illustrations générées pour le site. Les personnes représentées ne sont pas identifiées comme des membres de l’école.','Images are generated illustrations. The people shown are not identified as members of the school.')}</p>
+ <p>${t('Votre position sert à choisir la langue. Vos coordonnées restent sur votre appareil. Vous pouvez refuser ou choisir votre langue à tout moment.','Your location helps us choose the language. Coordinates stay on your device. You can decline or select a language at any time.')}</p>
  <p>${t('Le site sélectionne la langue selon le pays estimé par l’hébergeur ou les préférences du navigateur. Vous pouvez modifier ce choix. Lorsque votre session est ouverte, les administrateurs voient votre dernière connexion et une estimation de votre activité récente. L’espace membre utilise Supabase pour la connexion, le profil et vos préférences d’abonnement. La consultation du site est libre.','The default language follows the country estimated by the host or browser preferences. You can change it. When signed in, administrators see your last sign-in and estimated recent activity. The member area uses Supabase for sign-in, profiles and subscriptions. The website is open to all.')}</p>
  <p>${t('Le navigateur conserve votre choix de langue et vos projets de traduction sur cet appareil. Les outils automatiques téléchargent leurs modèles à la demande. La voix de lecture dépend du navigateur.','Your browser keeps your language and translation projects on this device. Automatic tools download their models on demand. Preview voices depend on your browser.')}</p>
  <p>${t('Les liens externes ouvrent des services indépendants. Un message WhatsApp ne part qu’après votre envoi dans l’application.','External sites operate independently. WhatsApp messages are only sent when you send them in WhatsApp.')}</p>
@@ -278,7 +305,7 @@ function render(scroll=true){
   if(route==='ecole')main.insertAdjacentHTML('beforeend',schoolVision())
   if(schoolMedia.sections.includes(route))showSectionPosts(route)
   if(route==='contact')main.insertAdjacentHTML('beforeend',answers())
-  if($('.meeting')){const initial=nextMeeting();meetTimer=setInterval(()=>{const m=nextMeeting();if(+m.start!==+initial.start||m.active!==initial.active)render(false)},20000)}
+  if($('.meeting,.nextGathering')){const initial=nextMeeting();meetTimer=setInterval(()=>{const m=nextMeeting();if(+m.start!==+initial.start||m.active!==initial.active)render(false)},20000)}
  }
  refreshTools()
  if(scroll)window.scrollTo(0,0)
@@ -312,7 +339,7 @@ document.addEventListener('click',e=>{
   else window.scrollTo({top:0,behavior:'smooth'})
  }
  if(!act)return
- if(act==='lang'){setPref('geo-prompt','done');window.explicitTranslation=route==='publications'&&id!=='auto';lang=window.schoolLocale.select(id);render(false)}
+ if(act==='lang'){window.explicitTranslation=route==='publications'&&id!=='auto';lang=window.schoolLocale.select(id);render(false)}
  if(act==='slide'){paused=true;changeSlide(+id,el)}
  if(act==='motion'){paused=!paused;el.blur();armCarousel()}
  if(act==='close')box.close()
@@ -321,7 +348,7 @@ document.addEventListener('click',e=>{
  if(act==='about')about()
  if(act==='search')siteSearch()
  if(act==='bell')noticeCenter()
- if(act==='geo')locateVisitor()
+ if(act==='geo')locateVisitor(true)
 })
 document.addEventListener('keydown',e=>{
  if(e.key==='Escape')closeMenus()
@@ -333,4 +360,14 @@ document.addEventListener('touchend',e=>{if(originX==null||!$('#hero'))return
  const dx=e.changedTouches[0].clientX-originX
  if(Math.abs(dx)>80)$$('#hero .pair [data-action=slide]')[dx>0?0:1].click();originX=null},{passive:true})
 window.addEventListener('hashchange',()=>render())
-window.addEventListener('DOMContentLoaded',async()=>{lang=await window.schoolLocale.ready;render()})
+let mounted=false
+window.addEventListener('school:locale',({detail})=>{
+ if(!mounted||detail===lang)return
+ const hasContent=[...main.querySelectorAll('form input,form textarea')].some(input=>input.value)
+ const inUse=readingTask||$('.postCard[data-chosen]')||$('#quickText')?.value||$('.translateBox .result')?.value||route==='studio'&&(quickFile||project)
+ if(hasContent||inUse||box.open||Array.from(document.querySelectorAll('main audio,main video')).some(el=>!el.paused)){
+  lang=detail;head();paintCounter();return
+ }
+ lang=detail;render(false)
+})
+window.addEventListener('DOMContentLoaded',()=>{lang=window.schoolLocale.active;mounted=true;render()})

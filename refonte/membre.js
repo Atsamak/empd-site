@@ -26,24 +26,39 @@ const labels=()=>({
 function localize(){
  document.documentElement.lang=lang
  document.title=T('Espace membre','Member area')+' · EMPD / GSWG'
- el('#toggleLanguage').innerHTML=Object.entries(locale.languages).map(([k,v])=>`<option value="${k}" ${k===lang?'selected':''}>${v}</option>`).join('')+'<option value="auto">'+T('Automatique','Automatic')+'</option>'
+ el('#toggleLanguage').innerHTML=Object.entries(locale.languages).map(([k,v])=>`<option value="${k}" ${k===lang?'selected':''}>${v}</option>`).join('')+'<option value="auto">'+T('Automatique','Automatic')+'</option><option value="position">'+T('Ma position','My location')+'</option>'
  el('#toggleLanguage').setAttribute('aria-label',T('Langue du site','Site language'))
  el('.backHome').textContent=T('Accueil','Home')
  el('#intro').textContent=T('Communauté EMPD','GSWG community')
  el('.portalPhoto h2').textContent=T('École Mondiale de la Parole de Dieu','Global School of the Word of God')
  el('.portalPhoto p').lang=T('en','fr')
  el('.portalPhoto p').textContent=T('Global School of the Word of God','École Mondiale de la Parole de Dieu')
- el('.initials').innerHTML=T('EMPD<span>GSWG</span>','GSWG<span>EMPD</span>')
+ el('.logo').outerHTML=window.schoolBrand(lang,'/')
 }
 localize()
-el('#toggleLanguage').onchange=e=>{
- lang=locale.select(e.target.value)
+function changeLocale(code){
+ lang=code
  localize()
  if(signedIn&&recovery)return changePassword()
  if(signedIn||!supabaseConfigured)return start()
  retainForm()
  form(active)
 }
+el('#toggleLanguage').onchange=e=>{
+ if(e.target.value==='position'){e.target.value=lang;window.locateVisitor(true);return}
+ changeLocale(locale.select(e.target.value))
+}
+let booted=false
+window.addEventListener('school:locale',({detail})=>{
+ if(!booted||lang===detail)return
+ // Never recreate an active form when a delayed permission response arrives.
+ if(el('dialog[open]')||recovery||el('form:focus-within')||[...root.querySelectorAll('input')].some(f=>f.value!==f.defaultValue)){
+  lang=detail
+  localize()
+  return
+ }
+ changeLocale(detail)
+})
 function say(message,err=false){
  const line=el('#feedback')
  if(line){line.textContent=message;line.classList.toggle('issue',err)}
@@ -238,4 +253,4 @@ if(client)client.auth.onAuthStateChange(event=>{
  if(event==='SIGNED_OUT'&&signedIn){el('#gestion')?.remove();root.textContent='';location.replace('/connexion.html')}
 })
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
-locale.ready.then(code=>{lang=code;localize();return start()})
+locale.ready.then(()=>{lang=locale.active;localize();booted=true;return start()})

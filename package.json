@@ -12,11 +12,14 @@
     "vite": "^8.3.8"
   },
   "dependencies": {
+    "@fontsource-variable/manrope": "5.3.2",
+    "@fontsource-variable/source-serif-4": "5.3.2",
     "@mintplex-labs/piper-tts-web": "1.0.3",
     "@supabase/supabase-js": "2.119.1",
     "mespeak": "2.0.2",
     "onnxruntime-web": "1.18.0",
     "pdfjs-dist": "5.4.624",
+    "sharp": "0.34.5",
     "tesseract.js": "6.0.1",
     "tus-js-client": "4.3.1"
   }

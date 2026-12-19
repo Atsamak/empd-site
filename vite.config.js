@@ -1,3 +1,4 @@
+import { buildMedia } from './build-media.js'
 import { buildVoices } from './build-voices.js'
 import { defineConfig } from "vite"
 import { resolve } from "node:path"
@@ -14,7 +15,12 @@ export default defineConfig({
     name:'empd-pages-publiques',
     async configureServer(server){
       const dir=resolve(process.cwd(),'node_modules/.gswg')
-      await buildVoices(dir)
+      await Promise.all([buildVoices(dir),buildMedia(dir)])
+      server.middlewares.use('/media',async(req,res,next)=>{
+        if(!/^\/[a-z]+-\d+\.webp$/.test(req.url))return next()
+        const {readFile}=await import('node:fs/promises')
+        try{const data=await readFile(resolve(dir,'media',req.url.slice(1)));res.setHeader('Content-Type','image/webp');res.end(data)}catch{next()}
+      })
       server.middlewares.use('/speech',async(req,res,next)=>{
         const {readFile}=await import('node:fs/promises')
         const {extname,sep}=await import('node:path')
@@ -29,7 +35,7 @@ export default defineConfig({
       })
     },
     async writeBundle(){
-      await buildVoices(directory)
+      await Promise.all([buildVoices(directory),buildMedia(directory)])
       for(const page of aliases)copyFileSync(resolve(directory,'index.html'),resolve(directory,page+'.html'))
     }
   }]

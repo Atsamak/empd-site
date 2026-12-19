@@ -145,12 +145,13 @@ function markNews(){
  paintCounter()
 }
 function paintCounter(){
- const counter=$('.newsCount')
- if(!counter)return
  const count=updates.filter(unread).length
- counter.hidden=!count
- counter.textContent=count>9?'9+':String(count)
- counter.parentElement.setAttribute('aria-label',t('Notifications','Notifications')+(count?' · '+count:''))
+ document.querySelectorAll('.newsCount').forEach(counter=>{
+  counter.hidden=!count
+  counter.textContent=count>9?'9+':String(count)
+  counter.parentElement.setAttribute('aria-label',t('Notifications','Notifications')+(count?' · '+count:''))
+ })
+ document.querySelector('.burger')?.classList.toggle('hasNews',count>0)
 }
 function newsList(){
  const list=$('#notices')
@@ -182,7 +183,7 @@ async function pollNews(){
  }catch{unavailable=true}
  finally{fetchingNews=false;newsList()}
 }
-function refreshTools(){paintCounter();window.askRegion?.();if(!latestReady)pollNews()}
+function refreshTools(){paintCounter();if(!latestReady)pollNews()}
 setInterval(pollNews,40000)
 document.addEventListener('visibilitychange',pollNews)
 window.addEventListener('storage',e=>{

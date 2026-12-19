@@ -7,26 +7,42 @@ window.schoolLocale=(()=>{
  const chosen=read()
  let locale=legal(chosen)?chosen:browser
  let automatic=!legal(chosen)
- let region=browser
+ let region=browser,located=null
  let choose=code=>{
   automatic=code==='auto'
-  locale=automatic?region:legal(code)?code:'fr'
+  locale=automatic?(located||region):legal(code)?code:'fr'
   try{if(automatic)localStorage.removeItem('empd-langue');else localStorage.setItem('empd-langue',locale)}catch{}
   document.documentElement.lang=locale
   return locale
  }
- let ready=Promise.resolve(locale)
- if(automatic)ready=(async()=>{
+ function detect(code){
+  if(!automatic||!legal(code))return
+  const changed=code!==locale
+  locale=code
+  document.documentElement.lang=code
+  if(changed)window.dispatchEvent(new CustomEvent('school:locale',{detail:code}))
+ }
+ function position(code,requested=false){
+  if(!legal(code)||!automatic&&!requested)return
+  if(requested){
+   automatic=true
+   try{localStorage.removeItem('empd-langue')}catch{}
+  }
+  located=code
+  detect(code)
+ }
+ async function byNetwork(){
   try{
-   const res=await fetch('/api/language',{cache:'no-store',signal:AbortSignal.timeout(2300)})
+   const res=await fetch('/api/language',{cache:'no-store',signal:AbortSignal.timeout(2200)})
    const info=await res.json()
    if(legal(info.language))region=info.language
   }catch{}
-  if(automatic)locale=region
+  if(!located)detect(region)
   return locale
- })()
+ }
+ const ready=automatic?byNetwork():Promise.resolve(locale)
  function select(value){
-  if(value==='auto'){choose('auto');location.reload();return locale}
+  if(value==='auto'){located=null;choose('auto');byNetwork();window.locateVisitor?.(false,true);return locale}
   return choose(value)
  }
  const table={}
@@ -37,7 +53,7 @@ window.schoolLocale=(()=>{
   }
  }
  function translate(fr,en,code=locale){return code==='fr'?fr:table[en]?.[code]||en}
- return {addRussian:rows=>Object.entries(rows).forEach(([k,v])=>{(table[k]??={}).ru=v}),languages,ready,translate,select,add,get active(){return locale},get auto(){return automatic}}
+ return {addRussian:rows=>Object.entries(rows).forEach(([k,v])=>{(table[k]??={}).ru=v}),languages,ready,translate,select,position,add,get active(){return locale},get auto(){return automatic}}
 })()
 
 window.schoolLocale.add(`Our school|La escuela|Unsere Schule|Okulumuz|学校简介|A escola
