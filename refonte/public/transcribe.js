@@ -2,7 +2,7 @@
 let engine,settings,loading
 async function init(){
  if(engine)return engine
- const result=await fetch('/engines/runtime.json',{signal:AbortSignal.timeout(12000)})
+ const result=await fetch('/engines/runtime.json',{signal:AbortSignal.timeout(30000)})
  if(!result.ok)throw Error('model')
  settings=await result.json()
  const base=new URL(settings.transformers,self.location.origin).href
@@ -33,7 +33,12 @@ function audible(samples){
 }
 self.onmessage=async({data:{pcm,code}})=>{
  let model
- try{model=await (loading??=init())}catch{loading=null;if(pcm)postMessage({error:'model'});return}
+ try{model=await (loading??=init())}catch{
+  loading=null
+  if(!pcm)return
+  postMessage({progress:'Whisper · 2 / 2'})
+  try{model=await (loading=init())}catch{loading=null;postMessage({error:'model'});return}
+ }
  if(!pcm)return
  try{
   const hz=16000,step=hz*26

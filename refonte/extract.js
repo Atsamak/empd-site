@@ -130,49 +130,92 @@ async function listen(blob,code,signal,progress,partial){
   worker.postMessage({pcm,code},[pcm.buffer])
  })
 }
-let reader,readerCode,ocrIdle
-function release(){
- clearTimeout(ocrIdle);reader?.terminate();reader=null;readerCode=null
+let ocrSlot
+function release(slot){
+ if(!slot)return
+ clearTimeout(slot.idle)
+ if(ocrSlot===slot)ocrSlot=null
+ slot.cancel?.()
+ slot.worker?.terminate()
+ slot.report=null
+}
+function idleOCR(slot){
+ if(slot!==ocrSlot||slot.report)return
+ clearTimeout(slot.idle)
+ slot.idle=setTimeout(()=>release(slot),120000)
+}
+async function startOCR(slot){
+ const mod=await import('tesseract.js')
+ const createWorker=mod.createWorker||mod.default.createWorker
+ const path=location.origin+'/engines/ocr'
+ const stages=['loading tesseract core','initializing tesseract','loading language traineddata','initializing api']
+ for(let attempt=0;attempt<2;attempt++){
+  if(ocrSlot!==slot)throw Error('cancel')
+  let abandoned=false,timer,rejectLoad
+  const stalled=new Promise((_,reject)=>{rejectLoad=()=>reject(Error('ocr'))})
+  slot.cancel=rejectLoad
+  const renew=()=>{clearTimeout(timer);timer=setTimeout(rejectLoad,attempt?150000:90000)}
+  const say=msg=>{slot.last=msg;slot.report?.(msg)}
+  const stage=n=>say((attempt?T('Réessayer','Retry')+' · ':'')+T('Chargement de la reconnaissance…','Loading text recognition…')+' '+n+' / 4')
+  function logger(e){
+   if(abandoned||slot!==ocrSlot)return
+   if(e.status==='recognizing text'){
+    if(slot.report)say(T('Lecture du texte…','Reading text…')+' '+Math.round(e.progress*100)+' %')
+    return
+   }
+   const i=stages.indexOf(e.status)
+   if(i!==-1&&!slot.worker){renew();stage(i+1)}
+  }
+  stage(1);renew()
+  try{
+   const pending=createWorker(slot.language,1,{
+    workerPath:path+'/worker.min.js',corePath:path,langPath:path,workerBlobURL:false,
+    logger,errorHandler:()=>{if(!slot.worker)rejectLoad()},cachePath:'gswg-fast-v1',
+    ...(attempt?{cacheMethod:'refresh'}:{})
+   })
+   pending.then(worker=>{if(abandoned||slot!==ocrSlot)worker.terminate()}).catch(()=>{})
+   const worker=await Promise.race([pending,stalled])
+   if(slot!==ocrSlot)throw Error('cancel')
+   slot.worker=worker
+   return worker
+  }catch{
+   abandoned=true
+   if(attempt||ocrSlot!==slot)throw Error('ocr')
+  }finally{clearTimeout(timer);slot.cancel=null}
+ }
+}
+function engineFor(code){
+ const language=ocrCodes[code]||'fra'
+ if(ocrSlot?.language===language)return ocrSlot
+ release(ocrSlot)
+ const slot=ocrSlot={language}
+ slot.ready=startOCR(slot).then(worker=>{idleOCR(slot);return worker},error=>{release(slot);throw error})
+ return slot
+}
+// Warm up only the recognition engine. It never sees a file until the user starts reading.
+export function prepareOCR(code){
+ if(navigator.connection?.saveData||ocrSlot?.report)return
+ engineFor(code).ready.catch(()=>{})
 }
 function recognition(code,signal,progress){
- const language=ocrCodes[code]||'fra'
- let timer
- const stop=()=>{clearTimeout(timer);release()}
+ let slot
+ const stop=()=>release(slot)
  signal.addEventListener('abort',stop,{once:true})
  return {
   close(){
-   clearTimeout(timer)
    signal.removeEventListener('abort',stop)
-   if(reader)ocrIdle=setTimeout(release,60000)
+   if(slot){slot.report=null;idleOCR(slot)}
   },
   async read(source){
    signal.throwIfAborted()
-   clearTimeout(ocrIdle)
-   if(readerCode!==language)release()
+   slot=engineFor(code)
+   clearTimeout(slot.idle)
+   slot.report=progress
    try{
-    if(!reader){
-     progress(T('Chargement de la reconnaissance…','Loading text recognition…'))
-     const mod=await import('tesseract.js')
-     signal.throwIfAborted()
-     const createWorker=mod.createWorker||mod.default.createWorker
-     const path=location.origin+'/engines/ocr'
-     const pending=createWorker(language,1,{
-      workerPath:path+'/worker.min.js',corePath:path,langPath:path,workerBlobURL:false,
-      errorHandler:()=>{},cachePath:'gswg-fast-v1'
-     })
-     let abandoned=false
-     pending.then(w=>{if(abandoned||signal.aborted)w.terminate()}).catch(()=>{})
-     const until=new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('ocr')),55000)})
-     try{
-      const loaded=await Promise.race([pending,until])
-      signal.throwIfAborted()
-      reader=loaded;readerCode=language
-     }catch(err){abandoned=true;throw err}
-     finally{clearTimeout(timer)}
-    }
+    if(!slot.worker)progress(slot.last||T('Chargement de la reconnaissance…','Loading text recognition…'))
+    const work=await slot.ready
     signal.throwIfAborted()
     progress(T('Lecture du texte…','Reading text…'))
-    const work=reader
     const result=await work.recognize(source)
     let text=result.data.text.trim()
     if(text.length<2||result.data.confidence<36){

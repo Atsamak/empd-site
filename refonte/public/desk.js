@@ -77,7 +77,7 @@ const translationDesk=(()=>{
   if(!method||!file.size||file.size>(method==='captions'?1500000:157286400))return message(t('Fichier incompatible ou trop volumineux.','Unsupported or oversized file.'))
   if((!quickFile||corrected)&&$('#quickText').value.trim()&&!confirm(t('Remplacer le texte saisi ?','Replace the current text?')))return
   discard();mode=method;quickFile=file;highlight()
-  if(method!=='captions')window.prepareExtractor?.()
+  if(method!=='captions')window.prepareExtractor?.(method==='image'?quick.from:null)
   if(method==='captions')loadCues(file)
  }
  async function loadCues(f){
@@ -151,6 +151,7 @@ const translationDesk=(()=>{
     discard()
    }
    mode=k;highlight()
+   if(k==='image')window.prepareExtractor?.(quick.from)
    if(k==='text')src.focus()
    else $('#dropFile').focus({preventScroll:true})
   }

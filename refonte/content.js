@@ -85,5 +85,5 @@ window.addEventListener('pageshow',e=>{if(e.persisted)readCampus()})
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)readCampus()})
 window.addEventListener('hashchange',()=>{if(['#accueil','#contact','#rencontres'].includes(location.hash))readCampus()})
 
-window.prepareExtractor=()=>import('./extract.js').catch(()=>null)
+window.prepareExtractor=code=>import('./extract.js').then(mod=>{if(code)mod.prepareOCR(code)}).catch(()=>null)
 window.readTranscript=async file=>(await import('./extract.js')).readCaptions(file)
