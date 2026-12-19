@@ -11,7 +11,7 @@ const translationDesk=(()=>{
   pdf:'application/pdf,.pdf',
   captions:'.txt,.srt,.vtt,text/plain,text/vtt'
  }
- const label=k=>k==='text'?t('Texte','Text'):k==='captions'?t('Sous-titres','Subtitles'):schoolMedia.label(k)
+ const label=k=>k==='image'&&lang==='ru'?'Фото':k==='text'?t('Texte','Text'):k==='captions'?t('Sous-titres','Subtitles'):schoolMedia.label(k)
  const hint=k=>({image:'JPG, PNG, WebP, AVIF',audio:'MP3, M4A, WAV, OGG, OPUS, FLAC',video:'MP4, WebM, MOV, MKV, AVI',pdf:'PDF',captions:'SRT, VTT, TXT'})[k]
  const title=k=>({text:t('Traduire','Translate'),image:t('Traduire l’image','Translate image'),video:t('Traduire la vidéo','Translate video'),audio:t('Traduire l’audio','Translate audio'),pdf:t('Traduire le PDF','Translate PDF'),captions:t('Traduire','Translate')})[k]
  function kind(file){
@@ -132,8 +132,8 @@ const translationDesk=(()=>{
   const box=$('.multilingual'),src=$('#quickText'),out=box.querySelector('.result'),file=$('#quickFile')
   out.value=quick.result||'';out.lang=dest
   highlight()
-  if(extracted?.chunks&&!corrected){
-   const lines=out.value?out.value.split('\n'):extracted.chunks.map(c=>c.text)
+  if(extracted?.chunks&&(!corrected||timedEdit())){
+   const lines=out.value?out.value.split('\n'):(timedEdit()||extracted).chunks.map(c=>c.text)
    captions(box,extracted.chunks,lines,out.value?dest:quick.from)
   }
   schoolSpeech.refresh(box);schoolSpeech.prime(dest)
@@ -166,10 +166,11 @@ const translationDesk=(()=>{
   src.oninput=()=>{
    schoolSpeech.cancelPreparation();clearSound();abortRead();clearResults()
    quick.text=src.value;corrected=!!quickFile&&!!src.value.trim()
+   if(!corrected&&quickFile&&mode!=='captions'){extracted=null}
   }
   out.oninput=()=>{
    abortRead();clearSound();message('');quick.result=out.value
-   captions(box,corrected?null:extracted?.chunks,out.value.split('\n'),$('#toQuick').value)
+   captions(box,corrected&&!timedEdit()?null:extracted?.chunks,out.value.split('\n'),$('#toQuick').value)
   }
   $('#fromQuick').onchange=e=>{
    const prev=quick.from
@@ -188,8 +189,15 @@ const translationDesk=(()=>{
   schoolSpeech.refresh(area)
   if(again&&(quickFile||$('#quickText').value.trim()))perform(area,'translate')
  }
+ function timedEdit(){
+  if(!corrected||!extracted?.chunks)return null
+  const lines=$('#quickText').value.trim().split('\n').map(line=>line.trim())
+  if(lines.length!==extracted.chunks.length||lines.some(line=>!line))return null
+  return {text:lines.join('\n'),chunks:extracted.chunks.map((c,i)=>({...c,text:lines[i]}))}
+ }
  function source(){
-  return {file:quickFile,type:mode,extracted,edited:corrected&&$('#quickText').value.trim()}
+  const timed=timedEdit()
+  return {file:quickFile,type:mode,extracted:timed||extracted,edited:!timed&&corrected&&$('#quickText').value.trim()}
  }
  function remember(data){extracted=data}
  function complete(){

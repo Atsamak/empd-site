@@ -246,7 +246,7 @@ async function translateMedia(task,p,area,to,from,valid){
   const cacheKey=from+'-'+to+(local?'-local':'')
   source.translations??={}
   const rendered=translatedCues.length===inputs.length&&!failed?translatedCues:source.translations[cacheKey]
-  if(failed)throw Error('service')
+  if(failed){if(own)captions(area,parts,inputs,from);throw Error('service')}
   const result=rendered||await translated(task,inputs,from,to,false)
   if(!current())return
   source.translations[cacheKey]=result
@@ -367,10 +367,10 @@ async function perform(area,action,automatic=false){
    const fast=window.publishedText(p,to)
    if(fast){showResult(area,fast,to);note(area,'');return}
   }
-  const key=action!=='original'&&p?'gswg-msg-2-'+p.id+'-'+p.updated_at+'-'+to+'-false':null
+  const key=action!=='original'&&p?'gswg-msg-3-'+p.id+'-'+p.updated_at+'-'+to:null
   if(key){let cached;try{cached=sessionStorage.getItem(key)}catch{}if(cached){showResult(area,cached,to);note(area,'');return}}
   if(p&&to===from&&action==='translate'){originalView(area);return}
-  let texts=p?[p.title,postBody(p)].map(s=>s?.trim()).filter(Boolean):[$('#quickText').value.trim()]
+  const texts=p?[p.title,postBody(p)].map(s=>s?.trim()).filter(Boolean):[$('#quickText').value.trim()]
   if(action==='original'&&p){
    const resp=await fetch(safeURL(p.attachment_url),{signal:task.abort.signal})
    if(!resp.ok)throw Error('file')

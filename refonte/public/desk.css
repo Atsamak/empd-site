@@ -98,6 +98,9 @@
  .quickWrap .multilingual .toPane .buttonRow .btn{font-size:.79rem}
  .quickWrap .readerFoot{gap:.25rem}
 }
+@media(max-width:500px){
+ html[lang=ru] .quickWrap .multilingual .modeBar button{flex-direction:column;gap:.32rem}
+}
 @media(max-width:372px){
  .modeBar button{flex-direction:column}
  .readerTop.studioHero h1{font-size:8vw}

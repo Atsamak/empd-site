@@ -43,8 +43,9 @@ function stopSpeech(){
 function fallbackDecode(bytes,ext,signal,progress){
  const worker=new Worker('/unpack.js',{type:'module'})
  return new Promise((resolve,reject)=>{
+  const timer=setTimeout(()=>end('codec'),180000)
   const end=(err,out)=>{
-   worker.terminate()
+   clearTimeout(timer);worker.terminate()
    signal.removeEventListener('abort',cancel)
    if(err)reject(Error(err));else resolve(out)
   }
@@ -240,7 +241,7 @@ async function documentText(blob,signal,progress,ocr){
  }finally{signal.removeEventListener('abort',destroy);await destroy()}
 }
 export async function extract(input,kind,code,cancel,progress,partial){
- const signal=AbortSignal.any([cancel,AbortSignal.timeout(1200000)])
+ const signal=AbortSignal.any([cancel,AbortSignal.timeout(['audio','video'].includes(kind)?7200000:1200000)])
  signal.throwIfAborted()
  const work=async()=>{
   const file=await fileFor(input,signal)
