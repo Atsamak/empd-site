@@ -89,7 +89,7 @@ window.schoolSpeech=(()=>{
   try{run.node?.stop()}catch{}
   if(run.area.isConnected){
    if(run.preview)run.button.innerHTML=ico('CirclePlay',18)+t('Écouter un extrait','Preview voice')
-   else run.button.innerHTML=ico('Volume2',17)+t('Écouter','Listen')
+   else run.button.innerHTML=ico('Headphones',17)+t('Écouter','Listen')
    info(run.area,'')
   }
  }
@@ -297,6 +297,7 @@ window.schoolSpeech=(()=>{
   }
  }
  function selected(code){
+  if(pref(code)==='fast'&&compact(code))return compact(code)
   const list=neural(code)
   return (list.find(x=>x[0]===pref(code))||list[0])?.[0]
  }

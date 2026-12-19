@@ -152,8 +152,13 @@ async function languageWorker(){
    for(const [i,part] of inputs.entries()){status('Piper · '+(i+1)+' / '+inputs.length);blobs.push(await model.predict(part))}
    postMessage({blobs});return
   }
-  const {pipeline,env}=await import('https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2')
-  env.allowLocalModels=false
+  const cfg=await fetch(self.origin+'/engines/runtime.json').then(r=>r.json())
+  const base=new URL(cfg.transformers,self.origin).href
+  const {pipeline,env}=await import(base+'transformers.min.js')
+  env.backends.onnx.wasm.wasmPaths=base
+  env.allowLocalModels=action==='transcribe'&&cfg.localWeights
+  env.localModelPath=self.origin+'/engines/models/'
+  env.allowRemoteModels=!env.allowLocalModels
   env.backends.onnx.wasm.numThreads=1
   const conf={dtype:'q8',device:'wasm',progress_callback:e=>{if(e.status==='progress'&&e.progress)status(e.file+' · '+Math.round(e.progress)+' %')}}
   if(action==='transcribe'){
@@ -169,13 +174,14 @@ async function languageWorker(){
    }
    postMessage({chunks});return
   }
-  const model=await pipeline('translation','Xenova/m2m100_418M',conf)
+  const pair=['fr-en','en-fr'].includes(from+'-'+to)
+  const model=await pipeline('translation',pair?'Xenova/opus-mt-'+from+'-'+to:'Xenova/m2m100_418M',conf)
   const output=[]
   for(const [i,val] of inputs.entries()){
-   status('M2M100 · '+(i+1)+' / '+inputs.length)
+   status((pair?'OPUS':'M2M100')+' · '+(i+1)+' / '+inputs.length)
    const lines=[]
    for(const piece of val.match(/[\s\S]{1,420}(?:\s|$)|[\s\S]{1,420}/gu)||[]){
-    const got=await model(piece,{src_lang:from,tgt_lang:to,max_new_tokens:300})
+    const got=await model(piece,pair?{max_new_tokens:280,num_beams:1}:{src_lang:from,tgt_lang:to,max_new_tokens:300,num_beams:1})
     lines.push(got[0].translation_text.trim())
    }
    output.push(lines.join(' '))

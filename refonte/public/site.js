@@ -148,7 +148,7 @@ function home(){
  ${gatheringStrip()}
  <section class="wrap discover"><div class="sectionTitle"><h2>${t('Explorer l’EMPD','Explore GSWG')}</h2><span></span></div>
  <div class="tiles">${['enseignements','louange','tv','ressources'].map(tile).join('')}</div></section>
- <section class="wrap homeRead"><div class="readMark">${ico('AudioLines',29)}</div><div><h3>${t('Publications en plusieurs langues','Multilingual posts')}</h3><p>${t('Lisez les messages de l’école ou écoutez-les dans votre langue.','Read school messages or listen in your language.')}</p></div>${button('publications',t('Voir les publications','View posts'),'BookOpen','green')}</section>
+ <section class="wrap homeRead"><div class="readMark">${ico('AudioLines',29)}</div><div><h3>${t('Publications en plusieurs langues','Multilingual posts')}</h3><p>${t('Lisez les messages de l’école ou écoutez-les dans votre langue.','Read school messages or listen in your language.')}</p></div><div class="deskButtons">${button('publications',t('Voir les publications','View posts'),'BookOpen','light')}${button('studio',t('Traduction rapide','Quick translation'),'Languages','green')}</div></section>
  ${schoolVision()}
  <section class="soft"><div class="wrap split"><img class="feature" src="media/amis.webp" alt="" loading="lazy"><div>
  <div class="eyebrow">${t('La vie de l’école','School life')}</div>
@@ -242,7 +242,7 @@ function resources(k){
  }[k]
  return pageHead(k,desc)+`<section class="wrap block"><h2>${ttl}</h2><p>${sub}</p>
  <div class="links">${services[k].map(([name,url,note])=>ext(url,`<span>${name}<small>${note}</small></span>${ico('ChevronRight')}`,'resource',pages[k][1])).join('')}</div></section>`+
- (k==='ressources'?`<section class="soft"><div class="wrap split"><img class="feature" src="media/studio.webp" alt=""><div><div class="eyebrow">${t('Outil facultatif','Optional tool')}</div><h2>${label('studio')}</h2><p>${t('Choisissez un audio ou collez un texte. Écoutez la traduction dans votre langue.','Choose audio or paste text and listen to the translation in your language.')}</p>${button('studio',t('Traduire maintenant','Translate now'),'Languages')}</div></div></section>`:`<section class="wrap block noTop">${meetingPanel()}</section>`)
+ (k==='ressources'?`<section class="soft"><div class="wrap split"><img class="feature" src="media/studio.webp" alt=""><div><div class="eyebrow">${t('Outil facultatif','Optional tool')}</div><h2>${label('studio')}</h2><p>${t('Lisez une image, écoutez une traduction ou sous-titrez une vidéo.','Read text in images, listen to a translation or subtitle a video.')}</p>${button('studio',t('Traduire maintenant','Translate now'),'Languages')}</div></div></section>`:`<section class="wrap block noTop">${meetingPanel()}</section>`)
 }
 function schedule(k){
  const calendarTitle=t('Jeudis et vendredis','Thursdays and Fridays')
