@@ -276,7 +276,7 @@ function render(scroll=true){
  else{
   main.innerHTML=route==='accueil'?home():route==='contact'?contact():route==='galerie'?gallery():['ecole','enseignements'].includes(route)?info(route):services[route]?resources(route):schedule(route)
   if(route==='ecole')main.insertAdjacentHTML('beforeend',schoolVision())
-  if(route==='tv')showVideos()
+  if(schoolMedia.sections.includes(route))showSectionPosts(route)
   if(route==='contact')main.insertAdjacentHTML('beforeend',answers())
   if($('.meeting')){const initial=nextMeeting();meetTimer=setInterval(()=>{const m=nextMeeting();if(+m.start!==+initial.start||m.active!==initial.active)render(false)},20000)}
  }

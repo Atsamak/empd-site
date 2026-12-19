@@ -12,8 +12,6 @@ async function rows(query){
  return data
 }
 const posts=()=>published('publications',columns).order('published_at',{ascending:false,nullsFirst:false}).order('created_at',{ascending:false}).order('id')
-window.schoolPosts=(offset=0)=>rows(posts().range(offset,offset+8))
-window.schoolPost=id=>rows(posts().eq('id',id).limit(1))
 window.schoolLatest=()=>rows(published('publications','id,title,published_at,created_at,attachment_mime_type').order('published_at',{ascending:false,nullsFirst:false}).order('created_at',{ascending:false}).limit(20))
 async function collect(build){
  const results=[]
@@ -30,12 +28,43 @@ window.schoolCatalogue=(force=false)=>{
  index=Promise.allSettled([
   collect(posts),
   collect(()=>published('media_videos','id,title,description,video_url,video_mime_type,created_at').order('created_at',{ascending:false}).order('id')),
-  collect(()=>published('resources','id,title,description,category,file_url,external_url').order('id')),
-  collect(()=>published('gallery_items','id,title,description,category,alt_text,image_url').order('id')),
+  collect(()=>published('resources','id,title,description,category,file_url,external_url,file_mime_type,file_name,created_at').order('id')),
+  collect(()=>published('gallery_items','id,title,description,category,alt_text,image_url,media_type,media_mime_type,created_at').order('id')),
   rows(db.from('site_settings').select('setting_value').eq('setting_key','page:youtube').limit(1))
  ]).then(([p,v,r,g,y])=>{
   if(!p.value)until=0
-  return {posts:p.value||[],error:!p.value,videos:v.value||[],resources:r.value||[],gallery:g.value||[],channel:y.value?.[0]?.setting_value?.url}
+  const content={posts:p.value||[],error:!p.value,videos:v.value||[],resources:r.value||[],gallery:g.value||[],channel:y.value?.[0]?.setting_value?.url}
+  content.feed=combine(content)
+  return content
  })
  return index
 }
+function combine(c){
+ const items=c.posts.slice()
+ const urls=new Set(items.flatMap(x=>[x.attachment_url,x.image_url]).filter(Boolean))
+ function append(source,p,url,mime,section,image=false){
+  if(!url||urls.has(url)||!/^https:\/\//i.test(url))return
+  urls.add(url)
+  items.push({id:source+'-'+p.id,title:p.title,category:section,body:p.description||p.alt_text||'',
+   image_url:image?url:null,attachment_url:image?null:url,attachment_name:p.file_name||p.title,attachment_mime_type:mime,created_at:p.created_at,updated_at:p.created_at})
+ }
+ for(const p of c.videos)append('video',p,p.video_url,p.video_mime_type||'video/mp4','EMPD TV')
+ for(const p of c.gallery)append('gallery',p,p.image_url,p.media_mime_type,'Galerie',p.media_type!=='video')
+ for(const p of c.resources)append('resource',p,p.file_url||p.external_url,p.file_mime_type,'Ressources')
+ return items.sort((a,b)=>Date.parse(b.published_at||b.created_at)-Date.parse(a.published_at||a.created_at))
+}
+window.schoolPosts=async(offset=0,kind='all')=>{
+ const result=await window.schoolCatalogue(!offset)
+ if(result.error)throw Error('unavailable')
+ const feed=kind==='all'?result.feed:result.feed.filter(p=>{
+  const type=window.schoolMedia.type(p)
+  return type===kind||kind==='video'&&type==='youtube'
+ })
+ return feed.slice(offset,offset+9)
+}
+window.schoolPost=async id=>{
+ if(/^(gallery|video|resource)-/.test(id))return (await window.schoolCatalogue(true)).feed.filter(x=>x.id===id)
+ return rows(posts().eq('id',id).limit(1))
+}
+window.extractPublication=async(...args)=>(await import('./extract.js')).extract(...args)
+window.addEventListener('storage',e=>{if(e.key==='gswg-publication')until=0})

@@ -13,8 +13,8 @@ window.schoolSpeech=(()=>{
  }
  const rate=code=>Math.min(1.15,Math.max(.8,Number(getPref('voice-speed-'+code,'0.94'))||.94))
  const local=()=>$('#privateMode')?.checked??(getPref('translate-mode','')==='local')
- const language=area=>area.querySelector('.resultWrap')?.hidden?'fr':area.querySelector('.result')?.lang||area.querySelector('.readerLang')?.value||'fr'
- const pref=code=>getPref('voice-choice-'+code,'auto')
+ const language=area=>area.querySelector('.resultWrap')?.hidden?sourceCode(area):area.querySelector('.result')?.lang||area.querySelector('.readerLang')?.value||'fr'
+ const pref=code=>getPref('voice-choice-'+code,'fast')
  function neural(code){
   const model=langs[code]?.[2]
   return voices[code]||(model?[[ 'piper:'+model,model.split('-')[1]+' · '+code.toUpperCase() ]]:[])
@@ -38,14 +38,14 @@ window.schoolSpeech=(()=>{
  function refresh(area){
   const panel=area.querySelector('.speechPrefs')
   if(!panel)return
-  const code=language(area),sys=system(code),opts=[['auto',t('Douce · automatique','Soft · automatic')],...neural(code),...sys.map(v=>[sysKey(v),v.name])]
+  const code=language(area),sys=system(code),opts=[['fast',t('Lecture rapide','Quick playback')],['auto',t('Douce · automatique','Soft · automatic')],...neural(code),...sys.map(v=>[sysKey(v),v.name])]
   const chosen=opts.find(([key])=>key===pref(code))||opts[0]
   const select=panel.querySelector('.voiceSelect')
   select.replaceChildren(...opts.map(([value,label])=>new Option(label,value,false,value===chosen[0])))
   panel.querySelector('.voiceSpeed').value=rate(code)
   panel.querySelector('output').textContent=speedLabel(rate(code))
   panel.querySelector('.voiceName').textContent=chosen[1].split(' · ')[0]+' · '+speedLabel(rate(code))
-  panel.querySelector('.voiceHint').textContent=(langs[code]?languageName(code):code)+' — '+t('Les voix de synthèse se téléchargent au premier usage. Le fichier WAV utilise une voix de synthèse.','Neural voices download on first use. WAV uses a neural voice.')
+  panel.querySelector('.voiceHint').textContent=chosen[0]==='fast'?t('La lecture rapide utilise la voix disponible sur cet appareil. Sans voix compatible, un premier téléchargement est nécessaire.','Quick playback uses a voice on this device. If none is available, a first download is needed.'):(langs[code]?languageName(code):code)+' — '+t('Les voix de synthèse se téléchargent au premier usage. Le fichier WAV utilise une voix de synthèse.','Neural voices download on first use. WAV uses a neural voice.')
  }
  const languageName=code=>visitorLanguages[code]||langs[code][1]
  function refreshAll(){$$('[data-reader]').forEach(refresh)}
@@ -53,6 +53,14 @@ window.schoolSpeech=(()=>{
  const loading=()=>t('Préparation de la voix…','Preparing voice…')
  const fallbackLabel=()=>t('Voix de secours de l’appareil','Device fallback voice')
  const unavailable=()=>t('Voix indisponible. Essayez une autre voix ou vérifiez votre connexion.','Voice unavailable. Try another voice or check your connection.')
+ const clips=new Map()
+ let preparing,prepareTimer
+ const fastModel=code=>({en:'piper:en_US-amy-low',fr:'piper:fr_FR-siwis-low'})[code]||neural(code)[0]?.[0]
+ const clipKey=(voice,sentence,speed)=>JSON.stringify([voice,speed,sentence])
+ function cancelPreparation(){
+  clearTimeout(prepareTimer)
+  if(preparing){preparing.abort.abort();preparing=null}
+ }
  let worker,workerKey='',pending=false,idle,playing=null,ctx
  const active=run=>playing===run&&!run.abort.signal.aborted&&run.area.isConnected
  function dispose(){
@@ -94,7 +102,50 @@ window.schoolSpeech=(()=>{
   return sentences.filter(Boolean)
  }
  async function generate(run,selected,sentence){
-  if(!active(run))run.voiceJob=true
+  const key=clipKey(selected,sentence,run.speed)
+  if(clips.has(key))return clips.get(key)
+  if(preparing&&run!==preparing){
+   if(preparing.key===key){
+    const job=preparing
+    const stopJob=()=>job.abort.abort()
+    run.abort.signal.addEventListener('abort',stopJob,{once:true})
+    try{
+     const result=await job.promise
+     if(result)return result
+    }finally{run.abort.signal.removeEventListener('abort',stopJob)}
+   }else cancelPreparation()
+  }
+  if(run.abort.signal.aborted)throw Error('cancel')
+  const data=await requestClip(run,selected,sentence)
+  if(clips.size>=30)clips.delete(clips.keys().next().value)
+  clips.set(key,data)
+  return data
+ }
+ function prepare(area,preview=false){
+  clearTimeout(prepareTimer)
+  if(!area||playing||navigator.connection?.saveData||navigator.connection?.type==='cellular'||/2g|3g/.test(navigator.connection?.effectiveType||''))return
+  prepareTimer=setTimeout(async()=>{
+   if(!area.isConnected||readingTask||playing||document.hidden||preparing||pending)return
+   const code=language(area),choice=pref(code)
+   const sys=system(code)
+   if(choice==='fast'&&sys.length||choice==='auto'&&sys.some(high)||choice.startsWith('browser:'))return
+   const voice=choice==='fast'?fastModel(code):selected(code)
+   const text=preview?samples[code]:getResult(area)
+   if(!text||!voice)return
+   const speed=rate(code)
+   const parts=phrases(text,code).slice(0,3)
+   for(const sentence of parts){
+    if(playing||readingTask||!area.isConnected||pending||language(area)!==code||rate(code)!==speed||pref(code)!==choice)return
+    const job=preparing={area,speed,abort:new AbortController(),key:clipKey(voice,sentence,speed),warming:true}
+    job.promise=generate(job,voice,sentence).catch(()=>null)
+    const ok=await job.promise
+    if(preparing===job)preparing=null
+    if(!ok||job.abort.signal.aborted)return
+   }
+  },preview?120:280)
+ }
+ async function requestClip(run,selected,sentence){
+  if(!active(run)&&!run.warming)run.voiceJob=true
   if(run.abort.signal.aborted)throw Error("cancel")
   clearTimeout(idle)
   const [engine,voice]=selected.split(':'),key=engine==='kokoro'?engine:voice
@@ -147,7 +198,8 @@ window.schoolSpeech=(()=>{
   return new Promise((resolve,reject)=>{
    const synth=window.speechSynthesis
    const part=run.speaker=new SpeechSynthesisUtterance(text)
-   part.voice=v;part.lang=v.lang;part.rate=run.speed;part.pitch=1.02
+   if(!v.guess)part.voice=v
+   part.lang=v.lang;part.rate=run.speed;part.pitch=1.02
    let timer
    const finish=error=>{
     clearTimeout(timer);run.abort.signal.removeEventListener('abort',cancel)
@@ -156,7 +208,7 @@ window.schoolSpeech=(()=>{
    }
    const cancel=()=>finish(true)
    run.abort.signal.addEventListener('abort',cancel,{once:true})
-   timer=setTimeout(cancel,9000)
+   timer=setTimeout(cancel,v.guess?850:2500)
    part.onstart=()=>{clearTimeout(timer);timer=setTimeout(cancel,60000)}
    part.onend=()=>finish(false);part.onerror=cancel
    synth.speak(part)
@@ -173,7 +225,16 @@ window.schoolSpeech=(()=>{
   const natural=neural(code)
   let model=natural.find(v=>v[0]===choice)?.[0]||natural[0]?.[0]
   let voice=sys.find(v=>sysKey(v)===choice)
+  if(choice==='fast'){
+   model=fastModel(code)
+   voice=sys.find(v=>v.localService&&high(v))||sys.find(v=>v.localService)||sys[0]
+   const first=clipKey(model,sentences[0],run.speed)
+   if(!voice&&!local()&&!clips.has(first)&&!preparing&&window.speechSynthesis&&!window.speechSynthesis.getVoices?.().length&&window.SpeechSynthesisUtterance&&!window.noSystemVoice){
+    voice={name:t('Lecture rapide','Quick playback'),lang:code==='zh'?'zh-CN':code,guess:true}
+   }
+  }
   if(!voice&&choice==='auto')voice=sys.find(high)
+  if(voice)cancelPreparation()
   if(!model)voice=voice||sys[0]
   button.innerHTML=ico('Square',15)+t('Arrêter','Stop')
   info(area,loading())
@@ -192,6 +253,7 @@ window.schoolSpeech=(()=>{
      try{await say(run,voice,sentences[i])}
      catch{
       if(!active(run)||backup||!model)throw Error()
+      if(voice.guess)window.noSystemVoice=true
       window.speechSynthesis?.cancel()
       voice=null
       if(!ctx||ctx.state==='closed')ctx=new AudioContext()
@@ -205,6 +267,7 @@ window.schoolSpeech=(()=>{
       run.ahead=null
       if(!active(run))return
       if(model?.startsWith('kokoro:')){model='piper:en_US-amy-medium';i--;continue}
+      if(model?.endsWith('-low')){model=model.replace(/-low$/,'-medium');i--;continue}
       if(!sys.length)throw Error()
       voice=sys[0];backup=true;i--;continue
      }
@@ -213,7 +276,7 @@ window.schoolSpeech=(()=>{
      if(i+1<sentences.length)run.ahead=neuralAudio(run,model,sentences[i+1]).catch(()=>null)
      await playBuffer(run,buf,model)
     }
-    if(i+1<sentences.length&&active(run))await new Promise(r=>setTimeout(r,150))
+    if(i+1<sentences.length&&active(run))await new Promise(r=>setTimeout(r,85))
    }
    if(active(run))stop()
   }catch{
@@ -233,15 +296,19 @@ window.schoolSpeech=(()=>{
  document.addEventListener('change',e=>{
   if(e.target.matches('.voiceSelect')){
    const area=e.target.closest('[data-reader]')
-   stop();setPref('voice-choice-'+language(area),e.target.value);refreshAll()
-  }else if(e.target.matches('#privateMode,.readerLang')){stop();queueMicrotask(refreshAll)}
+   stop();cancelPreparation();setPref('voice-choice-'+language(area),e.target.value);refreshAll();prepare(area,true)
+  }else if(e.target.matches('#privateMode,.readerLang')){stop();cancelPreparation();queueMicrotask(refreshAll)}
  })
  document.addEventListener('input',e=>{
   if(!e.target.matches('.voiceSpeed'))return
   const area=e.target.closest('[data-reader]')
-  stop();setPref('voice-speed-'+language(area),e.target.value);refreshAll()
+  stop();cancelPreparation();setPref('voice-speed-'+language(area),e.target.value);refreshAll()
  })
  window.speechSynthesis?.addEventListener?.('voiceschanged',refreshAll)
  document.addEventListener('play',e=>{if(e.target.matches?.('audio,video'))stop()},true)
- return {refresh,refreshAll,play,stop,controls,phrases,selected,rate,generate}
+ document.addEventListener('pointerover',e=>{
+  const button=e.target.closest?.('[data-quick=listen],.tryVoice')
+  if(button&&button.closest('[data-post]'))prepare(button.closest('[data-reader]'),button.classList.contains('tryVoice'))
+ })
+ return {refresh,refreshAll,play,stop,controls,phrases,selected,rate,generate,prepare,cancelPreparation}
 })()

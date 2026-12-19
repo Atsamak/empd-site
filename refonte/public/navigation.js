@@ -33,17 +33,35 @@ document.addEventListener('click',e=>{
  frame.allowFullscreen=true;frame.referrerPolicy='strict-origin-when-cross-origin'
  button.replaceWith(frame)
 })
-async function showVideos(){
- const head=main.querySelector('.pageHead')
- if(!head)return
- const {posts,videos,channel,error}=await window.schoolCatalogue()
- if(!head.isConnected)return
- const media=posts.filter(videoMarkup).concat(videos.map(v=>({...v,attachment_url:v.video_url,attachment_mime_type:v.video_mime_type,body:v.description,legacy:true})))
- const yt=window.schoolVideo(channel)
- if(!media.length&&!yt&&!error)return
- head.insertAdjacentHTML('afterend',`<section class="wrap block videoShelf"><div class="sectionTitle"><h2>${label('tv')}</h2>${yt?ext(yt.url,'YouTube','btn light','CirclePlay'):''}</div>${error?'<p>'+t('Publications indisponibles.','Posts unavailable.')+'</p>':''}<div class="videoGrid">${media.map(p=>`<article id="v-${esc(p.id)}"><h3>${esc(p.title)}</h3>${videoMarkup(p)||ext(safeURL(p.attachment_url),'Video','btn light','CirclePlay')}${p.legacy?'':`<a href="#publications?post=${encodeURIComponent(p.id)}">${label('publications')} ${ico('ChevronRight',16)}</a>`}</article>`).join('')}</div></section>`)
- const id=new URLSearchParams(location.hash.split('?')[1]).get('video')
- if(id)document.getElementById('v-'+id)?.scrollIntoView()
+async function showSectionPosts(key){
+ const head=key==='accueil'?main.querySelector('.homeRead'):main.querySelector('.pageHead')
+ if(!head||!window.schoolCatalogue)return
+ const data=await window.schoolCatalogue()
+ if(!head.isConnected||route!==key)return
+ const M=window.schoolMedia
+ const items=data.feed.filter(p=>M.destination(p)===key)
+ const yt=key==='tv'&&window.schoolVideo(data.channel)
+ if(!items.length&&!yt)return
+ const box=document.createElement('section')
+ box.className='wrap pubShelf'
+ box.innerHTML=`<div class="sectionTitle"><h2>${label('publications')}</h2><span></span>${yt?ext(yt.url,'YouTube','btn light','CirclePlay'):''}</div>
+ <div class="pubTiles"></div><div class="actions"><button class="btn light" type="button" hidden>${t('Voir plus','Show more')}</button>${button('publications',t('Voir les publications','View posts'),'Newspaper','green')}</div>`
+ head.after(box)
+ const more=box.querySelector('button'),grid=box.querySelector('.pubTiles')
+ let offset=0
+ function draw(){
+  grid.insertAdjacentHTML('beforeend',items.slice(offset,offset+6).map(p=>{
+   const kind=M.type(p),photo=safeURL(p.image_url),url=safeURL(p.attachment_url)
+   const href='#publications?post='+encodeURIComponent(p.id)
+   const video=videoMarkup(p)
+   const title=window.publishedText?.(p,lang)?.split('\n')[0]||p.title
+   const media=video||(kind==='audio'&&url?`<audio controls preload="none" src="${esc(url)}"></audio>`:kind==='pdf'&&url?ext(url,t('Ouvrir le PDF','Open PDF'),'btn light','FileText'):'')
+   return `<article class="pubTile">${photo?`<a href="${href}"><img loading="lazy" src="${esc(photo)}" alt="${esc(title)}"></a>`:''}<small>${ico(M.icons[kind]||'FileText',17)} ${M.label(kind)} · ${esc(dateName(new Date(p.published_at||p.created_at)))}</small><h3><a href="${href}">${esc(title)}</a></h3>
+   ${media}<a class="pubRead" href="${href}">${ico('Languages',18)}${t('Lire et traduire','Read and translate')} ${ico('ChevronRight',16)}</a></article>`
+  }).join(''))
+  offset+=6;more.hidden=offset>=items.length
+ }
+ more.onclick=draw;draw()
 }
 const fold=value=>String(value??'').normalize('NFD').replace(/\p{M}/gu,'').toLowerCase().replace(/œ/g,'oe').replace(/[^a-z0-9\p{L}]+/gu,' ').trim()
 function localIndex(){
@@ -57,14 +75,12 @@ function localIndex(){
  return result
 }
 function catalogueEntries(data){
- const posts=data.posts.map(p=>{
+ const posts=data.feed.map(p=>{
   const translated=window.publishedText?.(p,lang)||''
   const video=!!videoMarkup(p),audio=p.attachment_mime_type?.startsWith('audio/')
   return {title:translated.split('\n')[0]||p.title,body:[p.title,p.body,translated,p.category,p.attachment_name,video?'vidéo video YouTube':audio?'audio':''].join(' '),url:'#publications?post='+encodeURIComponent(p.id),icon:video?'MonitorPlay':audio?'AudioLines':'Newspaper',type:label('publications')}
  })
- const legacy=data.videos.map(v=>({title:v.title,body:v.description+' vidéo YouTube',url:'#tv?video='+encodeURIComponent(v.id),icon:'MonitorPlay',type:label('tv')}))
- const files=[...data.resources,...data.gallery].map(x=>({title:x.title,body:[x.description,x.alt_text,x.category].join(' '),url:safeURL(x.file_url||x.external_url||x.image_url),icon:x.image_url?'Images':'FileText',type:label(x.image_url?'galerie':'ressources')})).filter(x=>x.url)
- return [...posts,...legacy,...files]
+ return posts
 }
 function siteSearch(){
  const title=t('Rechercher','Search')
@@ -159,6 +175,7 @@ async function pollNews(){
   updates=next;latestReady=true;unavailable=false;paintCounter()
   if(fresh){
    window.schoolCatalogue(true).catch(()=>{})
+   showFeedRefresh(first.id)
    toast('')
    $('#toast').innerHTML=`<a href="#publications?post=${encodeURIComponent(first.id)}">${ico('Bell',16)} ${esc(first.title)}</a>`
   }
@@ -168,4 +185,13 @@ async function pollNews(){
 function refreshTools(){paintCounter();window.askRegion?.();if(!latestReady)pollNews()}
 setInterval(pollNews,40000)
 document.addEventListener('visibilitychange',pollNews)
-window.addEventListener('storage',e=>{if(e.key==='empd-news-read'){paintCounter();newsList()}})
+window.addEventListener('storage',e=>{
+ if(e.key==='empd-news-read'){paintCounter();newsList()}
+ if(e.key==='gswg-publication'){
+  try{
+   const change=JSON.parse(e.newValue)
+   if(change.status==='published')showFeedRefresh(change.id,true)
+   pollNews()
+  }catch{}
+ }
+})

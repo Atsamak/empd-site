@@ -1,3 +1,4 @@
+import {editor as showComposer,typeButtons} from './publish.js'
 import {supabase as db} from '../supabaseClient.js'
 const T=(fr,en)=>window.schoolLocale.translate(fr,en)
 const E=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
@@ -34,6 +35,7 @@ export function mountAdmin(user,host){
  <div class="notice" id="message" role="status"></div>
  <div id="tools"><input type="search" maxlength="160" aria-label="${T('Rechercher','Search')}" placeholder="${T('Nom ou adresse e-mail','Name or email')}">
  <select aria-label="${T('Filtrer','Filter')}"><option value="all">${T('Tous les membres','All members')}</option><option value="recent">${T('Actifs récemment','Recently active')}</option><option value="admin">${T('Administrateurs','Administrators')}</option><option value="seen">${T('Déjà connectés','Signed in before')}</option><option value="never">${T('Jamais connectés','Never signed in')}</option><option value="blocked">${T('Suspendus','Suspended')}</option></select></div>
+ <div id="desk" hidden><div id="postReceipt" role="status" hidden></div><h3>${T('Que souhaitez-vous publier ?','What would you like to publish?')}</h3>${typeButtons('data-create')}</div>
  <div id="listing"></div><div id="pages"></div><small id="method"></small>
  <dialog id="confirmAdmin" aria-labelledby="mgmtTitle"></dialog>`
  const q=s=>root.querySelector(s),dialog=q('dialog'),list=q('#listing'),notice=q('#message'),field=q('#tools input'),filter=q('#tools select')
@@ -61,7 +63,7 @@ export function mountAdmin(user,host){
  async function getMembers(quiet=false){
   if(pending)return
   pending=true
-  if(!quiet)show(T('Chargement des membres…','Loading members…'))
+  if(!quiet&&tab!=='posts')show(T('Chargement des membres…','Loading members…'))
   try{
    const [inv,pr]=await Promise.allSettled([invoke('list-members'),allProfiles()])
    if(!root.isConnected)return
@@ -133,14 +135,48 @@ export function mountAdmin(user,host){
    await getMembers()
   },k==='delete')
  }
+ let publicationFilter='all',postPage=0
  async function postsList(){
   const id=++loadId
-  list.innerHTML='';show(T('Chargement…','Loading…'))
-  const {data,error}=await db.from('publications').select('id,title,status,body,created_at,attachment_name,attachment_url,attachment_mime_type').order('created_at',{ascending:false}).limit(100)
+  const states=[['all',T('Toutes','All')],['draft',T('Brouillons','Drafts')],['published',T('En ligne','Live')]]
+  list.innerHTML=`<div class="postFilter">${states.map(([k,v])=>btn('state',v,'light','data-view="'+k+'" aria-pressed="'+(publicationFilter===k)+'"')).join('')}${btn('channel',T('Chaîne YouTube','YouTube channel'))}</div><div id="articles"></div>`
+  show(T('Chargement…','Loading…'))
+  let query=db.from('publications').select('id,title,status,body,category,created_at,published_at,updated_at,image_url,attachment_name,attachment_url,attachment_mime_type')
+  if(publicationFilter!=='all')query=query.eq('status',publicationFilter)
+  const {data,error}=await query.order('updated_at',{ascending:false}).order('id').range(postPage*20,postPage*20+20).abortSignal(AbortSignal.timeout(18000))
   if(id!==loadId||tab!=='posts')return
   if(error)return show(T('Publications indisponibles.','Posts unavailable.'),true)
-  posts=data;show()
-  list.innerHTML=btn("channel",T("Chaîne YouTube","YouTube channel"))+(posts.map(p=>`<article class="postRow"><div><strong>${E(p.title)}</strong><small>${date(p.created_at)} · ${p.status==='published'?T('Publié','Published'):T('Brouillon','Draft')}</small></div>${btn('edit',T('Modifier','Edit'),'light','data-id="'+E(p.id)+'"')}</article>`).join('')||T('Aucune publication','No posts'))
+  posts=data.slice(0,20);show()
+  const M=window.schoolMedia
+  q('#articles').innerHTML=(posts.map(p=>{
+   const live=p.status==='published',attr='data-id="'+E(p.id)+'"'
+   const action=live?`<a class="btn light" href="/#publications?post=${encodeURIComponent(p.id)}">${T('Voir','View')}</a>`:btn('publishDraft',T('Publier','Publish'),'green',attr)
+   return `<article class="postRow"><div><strong>${E(p.title)}</strong><small>${M.label(M.type(p))} · ${M.section(M.destination(p))} · ${date(p.updated_at||p.created_at)}</small></div>
+    <div class="buttonRow"><span class="pubState ${live?'online':''}">${live?T('Publié','Published'):T('Brouillon','Draft')}</span>${btn('edit',T('Modifier','Edit'),'light',attr)}${action}</div></article>`
+  }).join('')||T('Aucune publication','No posts'))+`<div class="buttonRow">${postPage?btn('olderPage',T('Précédent','Previous')):''}${data.length>20?btn('newerPage',T('Suivant','Next')):''}</div>`
+ }
+ function receipt(data){
+  try{localStorage.setItem('gswg-publication',JSON.stringify({id:data.id,status:data.status,at:Date.now()}))}catch{}
+  publicationFilter=data.status;postPage=0
+  switchTab('posts')
+  const ok=q('#postReceipt')
+  ok.hidden=false
+  ok.innerHTML=data.status==='published'?`<strong>${T('Publication en ligne','Post published')}</strong><a href="/#publications?post=${encodeURIComponent(data.id)}">${T('Voir la publication','View post')} →</a>`:T('Brouillon enregistré.','Draft saved.')
+  ok.scrollIntoView({block:'nearest'})
+ }
+ async function publishDraft(p,b){
+  if(!p||p.status!=='draft')return
+  busy=true;b.disabled=true
+  const now=new Date().toISOString()
+  show(T('Enregistrement…','Saving…'))
+  try{
+   let req=db.from('publications').update({status:'published',published_at:now,updated_at:now}).eq('id',p.id).eq('status','draft')
+   if(p.updated_at)req=req.eq('updated_at',p.updated_at)
+   const {data,error}=await req.select('id,status').abortSignal(AbortSignal.timeout(18000)).single()
+   if(error||data?.status!=='published')throw Error(error?.code||'')
+   receipt(data)
+  }catch(e){show(T('Vérifiez vos droits et actualisez la liste avant de réessayer.','Check your permissions and refresh the list before retrying.')+' '+e.message,true)}
+  finally{busy=false;b.disabled=false}
  }
  async function channel(){
   const {data,error}=await db.from('site_settings').select('setting_value').eq('setting_key','page:youtube').limit(1)
@@ -152,61 +188,26 @@ export function mountAdmin(user,host){
    if(error)throw Error(T('Enregistrement impossible.','Could not save.'))
   })
  }
- function editor(post){
-  const old=window.schoolVideo(post?.attachment_url)
-  const formats='MP3, M4A, WAV, OGG, MP4, WebM · 50 Mo max.'
-  const isPublished=post?.status==='published'
-  popup(T('Publication en français','Post in French'),`
-  <label>${T('Titre','Title')}<input maxlength="200" name="title" required value="${E(post?.title)}"></label>
-  <label>${T('Message en français','Message in French')}<textarea name="body" rows="6" maxlength="80000">${E(post?.body)}</textarea></label>
-  <label>${T('Audio ou vidéo','Audio or video')}<input name="audio" type="file" accept="audio/mpeg,audio/mp4,audio/ogg,audio/wav,video/mp4,video/webm,.m4a,.mp3,.wav,.ogg,.mp4,.webm"></label>
-  <small>${formats}</small>
-  ${post?.attachment_url&&!old?`<label>${E(post.attachment_name)}<select name="existing"><option value="keep">${T('Conserver','Keep')}</option><option value="remove">${T('Retirer','Remove')}</option></select></label>`:''}
-  <label>${T('Ou lien YouTube','Or YouTube URL')}<input name="youtube" type="url" maxlength="500" value="${E(old?.url)}" placeholder="https://youtu.be/…"></label>
-  <label id="playback" ${old?'':'hidden'}>YouTube<select name="playback"><option value="embed">${T('Lire sur le site','Play on the site')}</option><option value="link" ${post?.attachment_mime_type==='video/youtube-link'?'selected':''}>${T('Ouvrir sur YouTube','Open YouTube')}</option></select></label>
-  <small>${T('Les fichiers sont accessibles par lien même en brouillon. Déposez uniquement les médias autorisés.','Files are public by URL even in drafts. Only upload authorised media.')}</small>
-  <label>${T('Visibilité','Visibility')}<select name="status"><option value="draft">${T('Brouillon','Draft')}</option><option value="published" ${isPublished?'selected':''}>${T('Publier sur le site','Publish on website')}</option></select></label>`,T('Enregistrer','Save'),async f=>{
-   const title=f.get('title').trim(),body=f.get('body').trim(),file=f.get('audio'),status=f.get('status')
-   const url=f.get('youtube').trim(),yt=window.schoolVideo(url),remove=f.get('existing')==='remove'||!!old&&!url
-   if(url&&(!yt||file?.size))throw Error(T('Choisissez un lien YouTube valide ou un fichier.','Choose a valid YouTube URL or a file.'))
-   if(!title||(!body&&(!post?.attachment_url||remove)&&!file?.size&&!yt))throw Error(T('Ajoutez un message ou un média.','Add text or media.'))
-   const payload={title,body,status,updated_at:new Date().toISOString()}
-   if(!post){payload.created_by=user.id;payload.category='Message'}
-   if(!isPublished&&status==='published')payload.published_at=new Date().toISOString()
-   if(status==='draft')payload.published_at=null
-   if(remove)Object.assign(payload,{attachment_url:null,attachment_name:null,attachment_size:null,attachment_mime_type:null})
-   if(yt)Object.assign(payload,{attachment_name:'YouTube',attachment_url:yt.url,attachment_size:null,attachment_mime_type:yt.id&&f.get('playback')==='embed'?'video/youtube':'video/youtube-link'})
-   let path
-   const bucket=db.storage.from('empd-media')
-   if(file?.size){
-    const ext=file.name.split('.').pop().toLowerCase()
-    const type=new Map([['mp3','audio/mpeg'],['m4a','audio/mp4'],['wav','audio/wav'],['ogg','audio/ogg'],['mp4','video/mp4'],['webm','video/webm']]).get(ext)
-    if(!type||file.size>52428800)throw Error(formats)
-    path='publications/'+crypto.randomUUID()+'.'+ext
-    const upload=await bucket.upload(path,file,{contentType:type,upsert:false})
-    if(upload.error)throw Error(T('Envoi impossible.','Upload failed.'))
-    Object.assign(payload,{attachment_name:file.name,attachment_size:file.size,attachment_mime_type:type,attachment_url:bucket.getPublicUrl(path).data.publicUrl})
-   }
-   const from=db.from('publications')
-   const {error}=await (post?from.update(payload).eq('id',post.id):from.insert(payload)).select('id').single()
-   if(error){if(path&&error.code)await bucket.remove([path]);throw Error(T('Enregistrement impossible.','Could not save.'))}
-   switchTab('posts')
-  })
-  const url=q('dialog input[name=youtube]')
-  url.oninput=()=>q('#playback').hidden=!window.schoolVideo(url.value)?.id
-  url.oninput()
+ function editor(post,initial){
+  showComposer({post,dialog,user,initial,lock:value=>{busy=value},onSaved:receipt})
  }
  function switchTab(next){
   tab=next;page=0;field.value='';filter.value='all';show()
   root.querySelectorAll('.mgrNav button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.do===tab)))
   for(const id of ['#tools','#method','#numbers','#pages'])q(id).hidden=tab==='posts'
+  q('#desk').hidden=tab!=='posts';q('#postReceipt').hidden=true
   if(tab==='posts')postsList();else draw()
  }
  root.onclick=async e=>{
+  const create=e.target.closest('[data-create]')
+  if(create&&!busy)return editor(null,create.dataset.create)
   const b=e.target.closest('button[data-do]')
   if(!b||busy)return
   const k=b.dataset.do
   if(modeNames.includes(k))return switchTab(k)
+  if(k==='publishDraft')return publishDraft(posts.find(p=>p.id===b.dataset.id),b)
+  if(k==='state'){publicationFilter=b.dataset.view;postPage=0;return postsList()}
+  if(k==='olderPage'||k==='newerPage'){postPage+=k==='olderPage'?-1:1;return postsList()}
   if(k==='refresh')return tab==='posts'?postsList():getMembers()
   if(k==='invite')return invite()
   if(k==='channel')return channel()
@@ -221,11 +222,12 @@ export function mountAdmin(user,host){
   if(k==='new'||k==='edit')return editor(posts.find(p=>p.id===b.dataset.id))
   manage(members.find(m=>m.id===b.dataset.person),k)
  }
- switchTab('members');getMembers()
+ root.openPosts=()=>{switchTab('posts');root.scrollIntoView({block:'start'})}
+ switchTab(location.hash==='#publier'?'posts':'members');getMembers()
  const timer=setInterval(()=>{
   if(!root.isConnected){clearInterval(timer);return}
   if(document.hidden||tab==='posts'||dialog.open)return
   getMembers(true)
  },60000)
- if(location.hash==='#gestion')root.scrollIntoView()
+ if(['#gestion','#publier'].includes(location.hash))root.scrollIntoView()
 }

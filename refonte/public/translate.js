@@ -71,7 +71,7 @@ async function onlineText(inputs,from,to,signal,report){
    if(!result){
     const url=new URL('https://api.mymemory.translated.net/get')
     url.search=new URLSearchParams({q:v.trim(),langpair:lang(from)+'|'+lang(to)})
-    const response=await fetch(url,{signal,credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store'})
+    const response=await fetch(url,{signal:AbortSignal.any([signal,AbortSignal.timeout(12500)]),credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store'})
     if(!response.ok)throw Error('service')
     const data=await response.json()
     if(Number(data.responseStatus)!==200||data.quotaFinished||!data.responseData?.translatedText?.trim())throw Error('service')
@@ -102,7 +102,9 @@ async function translated(task,inputs,from,to,automatic){
   signal.addEventListener('abort',abort,{once:true})
   try{
    const progress=(n,total)=>{if(!signal.aborted)note(task.area,t('Traduction','Translation')+' · '+n+' / '+total)}
-   return await deadline(onlineText(inputs,from,to,network.signal,progress),automatic?9500:16500,signal)
+   const steps=inputs.reduce((n,text)=>n+Math.max(1,Math.ceil(text.length/360)),0)
+   const limit=automatic?9500:Math.min(300000,16500+Math.max(0,steps-3)*1200)
+   return await deadline(onlineText(inputs,from,to,network.signal,progress),limit,signal)
   }catch{throw Error('service')}
   finally{abort();signal.removeEventListener('abort',abort)}
  }

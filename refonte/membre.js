@@ -10,6 +10,8 @@ const T=(fr,en)=>locale.translate(fr,en,lang)
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const memberPath='/espace-membre.html'
 const callback=location.origin+memberPath
+const publishing=location.hash==='#publier'
+const destination=memberPath+(publishing?'#publier':'')
 const search=new URLSearchParams(location.search)
 const fragment=new URLSearchParams(location.hash.slice(1))
 const expired=search.has('error')||fragment.has('error')
@@ -104,7 +106,7 @@ function form(mode){
    else if(signup)result=await client.auth.signUp({email,password:pass,options:{emailRedirectTo:callback,data:{full_name,newsletter_subscribed:d.has('newsletter')}}})
    else result=await client.auth.signInWithPassword({email,password:pass})
    if(result.error)throw result.error
-   if(result.data?.session){location.replace(memberPath);return}
+   if(result.data?.session){location.replace(destination);return}
    if(signup)say(T('Consultez votre messagerie pour confirmer votre compte. Si vous êtes déjà membre, choisissez Connexion.','Check your inbox to confirm your account. Existing members can sign in.'))
    else say(T('Si cette adresse correspond à un compte, vous recevrez un lien par e-mail.','If this address matches an account, you will receive a link by email.'))
   }catch(error){fail(error)}
@@ -183,11 +185,15 @@ async function profile(user){
  ${button(T('Enregistrer mes préférences','Save preferences'))}</form>`:
  `<p>${T('Votre profil ne peut pas être chargé.','Your profile could not be loaded.')}</p><button class="minor" id="repeat">${T('Réessayer','Retry')}</button>`}
  ${feedback}
- <div class="quick">${admin?`<a class="manageLink" href="#gestion">${T('Gérer les membres','Manage members')}</a>`:''}<a href="/#rencontres">${T('Rencontres','Gatherings')}</a><a href="/#publications">${T('Publications','Posts')}</a><a href="/#ressources">${T('Ressources','Resources')}</a></div>
+ <div class="quick">${admin?`<a id="postShortcut" class="btn green" href="#publier">${T('Publier','Publish')}</a><a class="manageLink" href="#gestion">${T('Gérer les membres','Manage members')}</a>`:''}<a href="/#rencontres">${T('Rencontres','Gatherings')}</a><a href="/#publications">${T('Publications','Posts')}</a><a href="/#ressources">${T('Ressources','Resources')}</a></div>
  <div class="accountActions"><button class="minor" id="editPass">${T('Changer le mot de passe','Change password')}</button>
  <button class="btn light" id="signout">${T('Déconnexion','Sign out')}</button></div>`
  el('#gestion')?.remove()
- if(admin)mountAdmin(user,el('.portal'))
+ if(admin){
+  mountAdmin(user,el('.portal'))
+  el('#postShortcut').onclick=e=>{e.preventDefault();history.replaceState(null,'','#publier');el('#gestion')?.openPosts()}
+ }
+ if(rr.error)say(T('Droits indisponibles. Rechargez la page pour vérifier votre accès.','Unable to check permissions. Refresh to retry.'),true)
  if(!profile)return
  el('#profileForm').onsubmit=async e=>{
   e.preventDefault()
@@ -212,12 +218,12 @@ async function start(){
   const {data,error}=await client.auth.getSession()
   if(error)throw error
   if(!data.session){
-   if(isMemberPage&&!expired){location.replace('/connexion.html');return}
+   if(isMemberPage&&!expired){location.replace('/connexion.html'+(publishing?'#publier':''));return}
    form(active);listProviders()
    if(expired){history.replaceState(null,'','/connexion.html');fail({code:'otp_expired'})}
    return
   }
-  if(!isMemberPage){location.replace(memberPath);return}
+  if(!isMemberPage){location.replace(destination);return}
   const result=await client.auth.getUser()
   if(result.error||!result.data?.user)throw result.error
   signedIn=true
@@ -233,4 +239,3 @@ if(client)client.auth.onAuthStateChange(event=>{
 })
 window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()})
 locale.ready.then(code=>{lang=code;localize();return start()})
-

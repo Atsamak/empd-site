@@ -10,7 +10,7 @@ function safeURL(v){
 function clearSound(){
  readingVoice++;window.schoolSpeech?.stop()
  window.speechSynthesis?.cancel()
- $$('main audio').forEach(a=>a.pause())
+ $$('main audio, main video').forEach(a=>a.pause())
  $$('[data-quick="listen"]').forEach(b=>{if(b.dataset.reading){b.innerHTML=ico('Volume2',17)+t('Écouter','Listen');delete b.dataset.reading}})
 }
 function abortRead(){
@@ -22,7 +22,7 @@ function abortRead(){
  task.area.removeAttribute('aria-busy');task.area.querySelector('[data-quick=translate]').disabled=false
 }
 function resetReader(){
- readerGeneration++;abortRead();clearSound()
+ readerGeneration++;schoolSpeech.cancelPreparation();abortRead();clearSound();$$('[data-post]').forEach(removeCaptions)
  if(route==='studio'&&$('#quickText')){
   quick.text=$('#quickText').value;quick.from=$('#fromQuick').value
   quick.to=$('#toQuick').value;quick.result=$('.translateBox .result').value
@@ -72,14 +72,25 @@ function quickScreen(){
   abortRead();quickFile=e.target.files[0];$('#quickText').value='';$('.result').value='';fileLabel()
  }
  out.oninput=()=>{abortRead();clearSound();note($('.translateBox'),'')}
- $('#quickText').oninput=e=>{clearSound();note($('.translateBox'),'');quick.text=e.target.value;abortRead();$('.result').value=''}
+ $('#quickText').oninput=e=>{schoolSpeech.cancelPreparation();clearSound();note($('.translateBox'),'');quick.text=e.target.value;abortRead();$('.result').value=''}
  $('#fromQuick').onchange=e=>{
   const previous=quick.from
   quick.from=e.target.value;clearSound();abortRead();$('.result').value='';note($('.translateBox'),'')
   if($('#toQuick').value===quick.from){$('#toQuick').value=previous;$('.result').lang=previous;schoolSpeech.refresh($('.translateBox'))}
  }
 }
+const fileTexts=new Map()
+function sourceCode(area){
+ const p=earlier[area.dataset.post]
+ return p?schoolMedia.origin(p):$('#fromQuick')?.value||'fr'
+}
+function showFeedRefresh(id,edited=false){
+ const banner=document.getElementById('feedFresh')
+ if(!banner||!edited&&earlier.some(item=>item.id===id))return
+ banner.innerHTML=quickButton('refreshPosts',t('Actualiser les publications','Refresh posts'),'RefreshCcw','green')
+}
 function postScreen(){
+ const selected=new URLSearchParams(location.hash.split('?')[1]).get('type')||'all'
  const version=readerGeneration
  earlier=[];postOffset=0
  main.innerHTML=`<section class="readerTop"><div class="wrap"><div class="eyebrow">EMPD · GSWG</div>
@@ -87,7 +98,8 @@ function postScreen(){
  <section class="wrap readerMain block">
  <div class="postHeader"><div class="languageMark">${ico('Languages')}${visitorLanguages[lang]}</div>
  ${button('studio',t('Traduction rapide','Quick translation'),'AudioLines','light')}</div>
- <div id="posts"><p role="status">${t('Chargement…','Loading…')}</p></div>
+ <div class="formatFilter">${['all','message','image','audio','video','pdf'].map(k=>`<a href="#publications${k==='all'?'':'?type='+k}" ${selected===k?'aria-current="true"':''}>${k==='all'?t('Toutes','All'):ico(schoolMedia.icons[k],17)+schoolMedia.label(k)}</a>`).join('')}</div>
+ <div id="feedFresh" role="status"></div><div id="posts"><p role="status">${t('Chargement…','Loading…')}</p></div>
  <div id="moreArea"></div><small class="readInfo">${t('Les nouveaux textes publics peuvent être traduits par MyMemory. Les outils audio utilisent des modèles téléchargés sur votre appareil.','New public texts may be translated by MyMemory. Audio tools download models to your device.')}</small></section>`
  loadPosts(version)
 }
@@ -96,7 +108,7 @@ async function loadPosts(version){
  $('#moreArea').innerHTML=''
  try{
   const id=new URLSearchParams(location.hash.split('?')[1]).get('post')
-  const data=id?await window.schoolPost(id):await window.schoolPosts(postOffset)
+  const data=id?await window.schoolPost(id):await window.schoolPosts(postOffset,new URLSearchParams(location.hash.split('?')[1]).get('type')||'all')
   if(version!==readerGeneration||!section.isConnected)return
   if(!postOffset)section.innerHTML=id?'<div class="backPosts">'+button('publications',t('Voir les publications','View posts'),'Newspaper','light')+'</div>':''
   const last=earlier.length
@@ -106,10 +118,11 @@ async function loadPosts(version){
   section.insertAdjacentHTML('beforeend',earlier.slice(last).map((p,i)=>postCard(p,i+last)).join(''))
   section.querySelectorAll('[data-reader]').forEach(schoolSpeech.refresh)
   if(data.length>8)$('#moreArea').innerHTML=quickButton('more',t('Voir plus','Show more'))
-  if(lang!=='fr'){
+  {
    const remaining=[]
    for(let i=last;i<earlier.length;i++){
     const row=$('[data-post="'+i+'"]'),fixed=window.publishedText(earlier[i],lang)
+    if(lang===schoolMedia.origin(earlier[i]))continue
     if(fixed)showResult(row,fixed,lang)
     else remaining.push(row)
    }
@@ -124,25 +137,93 @@ async function loadPosts(version){
   $('#moreArea').innerHTML=quickButton('more',t('Réessayer','Retry'))
  }
 }
+function postBody(p){
+ const body=(p.body||'').trim()
+ if(schoolMedia.type(p)==='message'&&body.split(/\r?\n/)[0]===p.title)return body.slice(p.title.length).trimStart()
+ return body
+}
 function postCard(p,i){
- const src=safeURL(p.attachment_url),photo=safeURL(p.image_url)
- const sound=!!src&&(/^audio\//i.test(p.attachment_mime_type||'')||/\.(mp3|wav|m4a|ogg|mpeg)(\?|$)/i.test(src))
+ const M=schoolMedia,type=M.type(p),source=M.origin(p),section=M.destination(p)
+ const src=safeURL(p.attachment_url),photo=safeURL(p.image_url||(type==='image'?src:''))
+ const actions={audio:t('Traduire l’audio','Translate audio'),video:t('Traduire la vidéo','Translate video'),image:t('Traduire l’image','Translate image'),pdf:t('Traduire le PDF','Translate PDF')}
+ const media=type==='audio'?`<div class="audioSource"><label>${t('Audio original','Original audio')} · ${source.toUpperCase()}<audio preload="none" controls src="${esc(src)}"></audio></label></div>`:
+  videoMarkup(p)||(src&&type!=='image'?ext(src,type==='pdf'?t('Ouvrir le PDF','Open PDF'):esc(p.attachment_name||t('Document','Document')),'btn light','FileText'):'')
  return `<article class="postCard" data-post="${i}" data-reader>
- <div class="postMeta"><span>${dateName(new Date(p.published_at||p.created_at))}</span><select aria-label="${t('Traduire en','Translate to')}" class="readerLang">${chooseLang(lang)}</select></div>
+ <div class="postMeta"><div class="postTag">${ico(M.icons[type]||'FileText',18)}${M.label(type)} · <a href="#${section}">${M.section(section)}</a> · ${source.toUpperCase()}</div><span>${dateName(new Date(p.published_at||p.created_at))}</span>
+ <label class="targetLabel">${ico('Languages',18)}${t('Traduire en','Translate to')}<select aria-label="${t('Traduire en','Translate to')}" class="readerLang">${chooseLang(source===lang?(lang==='fr'?'en':'fr'):lang)}</select></label></div>
  <h2 dir="auto" class="postTitle">${esc(p.title)}</h2>
- ${photo?`<img loading="lazy" alt="" src="${esc(photo)}">`:''}
- <p class="postCopy" lang="fr" dir="auto">${esc(p.body)}</p>
- ${sound?`<div class="audioSource"><label>${t('Audio original','Original audio')} · FR<audio preload="none" controls src="${esc(src)}"></audio></label>
- <div class="buttonRow">${quickButton('audio',t('Traduire l’audio','Translate audio'),'AudioLines','green')}${quickButton('original',t('Télécharger l’original','Download original'),'Download')}</div></div>`:videoMarkup(p)?videoMarkup(p):src?`<a class="btn light" href="${esc(src)}" target="_blank" rel="noopener noreferrer">${esc(p.attachment_name||t('Document','Document'))}</a>`:''}
- <div class="postTools">${quickButton('translate',t('Traduire','Translate'),'Languages')}${quickButton('source',t('Original','Original'))}</div>
+ ${photo?`<a href="${esc(photo)}" target="_blank" rel="noopener noreferrer"><img loading="lazy" alt="${esc(p.title)}" src="${esc(photo)}"></a>`:''}
+ <p class="postCopy" lang="${source}" dir="auto">${esc(postBody(p))}</p>
+ ${media}
+ <div class="postTools">${actions[type]?quickButton('extract',actions[type],type==='video'?'Captions':'Languages','green'):''}
+ ${quickButton('translate',actions[type]?t('Traduire le texte','Translate text'):t('Traduire','Translate'),'Languages')}${quickButton('source',t('Original','Original'))}
+ ${type==='audio'||type==='video'?quickButton('original',t('Télécharger l’original','Download original'),'Download'):''}</div>
+ ${type==='youtube'?`<small class="mediaNote">${t('YouTube utilise ses propres sous-titres. Le texte joint peut être traduit ici.','YouTube manages its captions. Translate the accompanying text here.')}</small>`:''}
  <div class="resultWrap" hidden><small class="typeTag"></small><div class="result" dir="auto"></div></div>
  ${progressLine()}${controls()}</article>`
+}
+function removeCaptions(area){
+ area.querySelectorAll('video track').forEach(el=>{URL.revokeObjectURL(el.src);el.remove()})
+ const link=area.querySelector('.captionsDownload')
+ if(link){URL.revokeObjectURL(link.href);link.remove()}
+}
+function captions(area,parts,lines,code){
+ removeCaptions(area)
+ if(!parts?.length||lines.length!==parts.length)return
+ const time=seconds=>{
+  const ms=Math.max(0,Math.round(seconds*1000))
+  return [Math.floor(ms/3600000),Math.floor(ms/60000)%60,Math.floor(ms/1000)%60].map(x=>String(x).padStart(2,'0')).join(':')+'.'+String(ms%1000).padStart(3,'0')
+ }
+ const vtt='WEBVTT\n\n'+parts.map((p,i)=>time(p.start)+' --> '+time(Math.max(p.start+.1,p.end))+'\n'+lines[i].replace(/\s+/g,' ').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')).join('\n\n')+'\n'
+ const file=new Blob([vtt],{type:'text/vtt;charset=utf-8'})
+ const video=area.querySelector('video')
+ if(video){
+  const track=document.createElement('track')
+  track.src=URL.createObjectURL(file);track.kind='subtitles';track.srclang=code;track.label=visitorLanguages[code]||code;track.default=true
+  video.append(track);track.track.mode='showing'
+ }
+ const link=document.createElement('a')
+ link.href=URL.createObjectURL(file);link.download='GSWG-'+code+'.vtt';link.className='btn light captionsDownload'
+ link.textContent=t('Sous-titres','Subtitles')+' · VTT'
+ area.querySelector('.postTools').append(link)
+}
+async function translateMedia(task,p,area,to,from,valid){
+ const type=schoolMedia.type(p)
+ const key=[p.id,p.updated_at,schoolMedia.source(p),from].join(':')
+ const signal=task.abort.signal
+ let source=fileTexts.get(key)
+ if(!source){
+  note(area,t('Extraction du texte…','Extracting text…'))
+  try{
+   source=await window.extractPublication(safeURL(schoolMedia.source(p)),type,from,signal,txt=>{if(valid())note(area,txt)})
+  }catch{throw Error('extraction')}
+  if(!valid())return
+  if(fileTexts.size>=10)fileTexts.delete(fileTexts.keys().next().value)
+  fileTexts.set(key,source)
+ }
+ const parts=source.chunks
+ const inputs=parts?parts.map(v=>v.text):[source.text]
+ const display=(texts,code)=>{
+  showResult(area,texts.join(' '),code,true)
+  area.querySelector('.typeTag').textContent=schoolMedia.label(type)+' · '+visitorLanguages[code]
+  captions(area,parts,texts,code)
+ }
+ display(inputs,from)
+ area.dataset.media='1'
+ if(from!==to){
+  note(area,t('Traduction','Translation')+'…')
+  source.translations??={}
+  const result=source.translations[to]||await translated(task,inputs,from,to,false)
+  if(!valid())return
+  source.translations[to]=result;display(result,to)
+ }
+ note(area,'')
 }
 function getResult(area){
  const result=area.querySelector('.result')
  if(result.tagName==='TEXTAREA')return result.value.trim()
  if(!area.querySelector('.resultWrap').hidden)return result.dataset.full || result.textContent.trim()
- const p=earlier[area.dataset.post];return [p.title,p.body].filter(Boolean).join('\n\n')
+ const p=earlier[area.dataset.post];return [p.title,postBody(p)].filter(Boolean).join('\n\n')
 }
 function showResult(area,text,to,audio=false){
  const out=area.querySelector('.result')
@@ -158,6 +239,7 @@ function showResult(area,text,to,audio=false){
  if(!audio&&lines.length===1)out.textContent=''
 }
 function originalView(area){
+ removeCaptions(area);delete area.dataset.media
  const p=earlier[area.dataset.post]
  area.querySelector('.postTitle').textContent=p.title
  area.querySelector('.postCopy').hidden=false
@@ -191,19 +273,24 @@ async function perform(area,action,automatic=false){
  abortRead()
  const row=area.dataset.post,p=row==null?null:earlier[row]
  const to=area.querySelector('.readerLang').value
- const from=p?'fr':$('#fromQuick').value
+ const from=sourceCode(area)
  let sound=action==='audio'||(!p&&quickFile&&!$('#quickText').value.trim())
- if(p&&action==='translate'&&!p.body?.trim()&&area.querySelector('audio')&&!automatic)sound=true
+ if(p&&action==='translate'&&!automatic&&!p.body?.trim()&&['image','pdf','audio','video'].includes(schoolMedia.type(p)))action='extract'
  const task=readingTask={area,abort:new AbortController()}
  const valid=()=>readingTask===task&&area.isConnected
  area.setAttribute('aria-busy','true');area.querySelector('[data-quick=translate]').disabled=true
  area.querySelector('.cancelRead').hidden=false
  note(area,t('Préparation…','Preparing…'))
  try{
+  if(action==='extract'){
+   delete area.dataset.media
+   return await translateMedia(task,p,area,to,from,valid)
+  }
+  if(action==='translate'&&p){removeCaptions(area);delete area.dataset.media}
   if(action==='wav'){
    const text=getResult(area)
    if(!text)throw Error('empty')
-   const target=area.querySelector('.resultWrap')?.hidden?'fr':area.querySelector('.result').lang||to
+   const target=area.querySelector('.resultWrap')?.hidden?sourceCode(area):area.querySelector('.result').lang||to
    const voice=schoolSpeech.selected(target)
    const lines=schoolSpeech.phrases(text,target),pieces=[]
    task.speed=schoolSpeech.rate(target)
@@ -223,10 +310,10 @@ async function perform(area,action,automatic=false){
    const fast=window.publishedText(p,to)
    if(fast){showResult(area,fast,to);note(area,'');return}
   }
-  const key=action!=='original'&&p?'gswg-msg-'+p.id+'-'+p.updated_at+'-'+to+'-'+!!sound:null
+  const key=action!=='original'&&p?'gswg-msg-2-'+p.id+'-'+p.updated_at+'-'+to+'-'+!!sound:null
   if(key){let cached;try{cached=sessionStorage.getItem(key)}catch{}if(cached){showResult(area,cached,to,sound);note(area,'');return}}
-  if(p&&!sound&&to==='fr'&&action==='translate'){originalView(area);return}
-  let texts=p?[p.title,p.body].map(s=>s?.trim()).filter(Boolean):[$('#quickText').value.trim()]
+  if(p&&!sound&&to===from&&action==='translate'){originalView(area);return}
+  let texts=p?[p.title,postBody(p)].map(s=>s?.trim()).filter(Boolean):[$('#quickText').value.trim()]
   if(sound||action==='original'){
    let file=quickFile
    if(p){
@@ -252,16 +339,23 @@ async function perform(area,action,automatic=false){
   if(key&&result.length<100000)try{sessionStorage.setItem(key,result)}catch{}
   showResult(area,result,to,sound);note(area,'')
  }catch(err){
-  if(valid())note(area,err.message==='local'?t('Cliquez sur Traduire pour activer cette langue sur cet appareil.','Select Translate to activate this language on this device.'):err.message==='service'?t('Traduction en ligne indisponible. Réessayez ou utilisez le mode local du studio.','Online translation unavailable. Retry or use on-device mode in the studio.'):err.message==='empty'?t('Ajoutez du texte ou un audio.','Add some text or audio.'):t('Opération impossible. Vérifiez le format, la connexion et la mémoire disponible.','Unable to complete. Check the format, connection and available memory.'))
+  if(valid())note(area,err.message==='extraction'?t('Lecture du fichier impossible. Essayez le texte joint ou une transcription.','Unable to read this file. Try the accompanying text or a transcript.'):err.message==='local'?t('Cliquez sur Traduire pour activer cette langue sur cet appareil.','Select Translate to activate this language on this device.'):err.message==='service'?t('Traduction en ligne indisponible. Réessayez ou utilisez le mode local du studio.','Online translation unavailable. Retry or use on-device mode in the studio.'):err.message==='empty'?t('Ajoutez du texte ou un audio.','Add some text or audio.'):t('Opération impossible. Vérifiez le format, la connexion et la mémoire disponible.','Unable to complete. Check the format, connection and available memory.'))
  }finally{
-  if(valid()){readingTask=null;area.querySelector('.cancelRead').hidden=true;area.removeAttribute('aria-busy');area.querySelector('[data-quick=translate]').disabled=false}
+  if(valid()){readingTask=null;if(!automatic&&action!=='wav'&&action!=='original'&&getResult(area))schoolSpeech.prepare(area)
+   area.querySelector('.cancelRead').hidden=true;area.removeAttribute('aria-busy');area.querySelector('[data-quick=translate]').disabled=false}
  }
 }
 document.addEventListener('change',e=>{
  if(!e.target.matches('.readerLang'))return
  clearSound();abortRead()
  const area=e.target.closest('[data-reader]')
- if(area.dataset.post!=null){area.dataset.chosen='1';originalView(area);if(e.target.value!=='fr')perform(area,'translate')}
+ if(area.dataset.post!=null){
+  area.dataset.chosen='1'
+  const media=!!area.dataset.media
+  originalView(area)
+  if(media)perform(area,'extract')
+  else if(e.target.value!==sourceCode(area))perform(area,'translate')
+ }
  else {quick.to=e.target.value;area.querySelector('.result').lang=e.target.value;area.querySelector('.result').value='';note(area,'')}
 })
 document.addEventListener('click',async e=>{
@@ -270,23 +364,31 @@ document.addEventListener('click',async e=>{
  if(key==='advanced'){resetReader();studioOpen();return}
  if(key==='simple'){project=null;studioLeave();quickScreen();return}
  if(key==='cancel'){abortRead();return}
+ if(key==='refreshPosts'){
+  if(location.hash==='#publications')render(false)
+  else location.hash='publications'
+  return
+ }
  if(key==='more'){loadPosts(readerGeneration);return}
  if(key==='clearFile'){abortRead();quickFile=null;$('#quickText').value='';$('.result').value='';quick.text='';$('#quickFile').value='';$('#selectedFile').innerHTML='';return}
  if(!area)return
  if(key!=='listen')clearSound()
  if(key==='source'){area.dataset.chosen='1';abortRead();originalView(area);return}
- if(['translate','audio','wav','original'].includes(key))return perform(area,key)
+ if(['translate','audio','wav','original','extract'].includes(key)){
+  area.dataset.chosen='1'
+  return perform(area,key)
+ }
  if(key==='listen'&&readingTask?.area===area)abortRead()
  const text=getResult(area)
  if(!text)return note(area,t('Ajoutez du texte ou un audio.','Add some text or audio.'))
- const code=area.querySelector('.resultWrap')?.hidden?'fr':area.querySelector('.result').lang||area.querySelector('.readerLang').value
+ const code=area.querySelector('.resultWrap')?.hidden?sourceCode(area):area.querySelector('.result').lang||area.querySelector('.readerLang').value
  if(key==='copy'){
   try{await navigator.clipboard.writeText(text);note(area,t('Texte copié','Text copied'))}catch{download('EMPD-'+code+'.txt',text)}
  }
  if(key==='text')download('EMPD-'+code+'.txt',text)
  if(key==='listen'){
   const btn=area.querySelector('.readerLang')
-  if(area.querySelector('.resultWrap')?.hidden && btn.value!=='fr' && !area.dataset.chosen){
+  if(area.querySelector('.resultWrap')?.hidden && lang!==sourceCode(area) && btn.value!==sourceCode(area) && !area.dataset.chosen){
    await perform(area,'translate')
    if(!area.isConnected||area.querySelector('.resultWrap').hidden)return
    return readAloud(area,getResult(area),area.querySelector('.result').lang)
