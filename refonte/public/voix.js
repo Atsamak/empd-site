@@ -26,7 +26,7 @@ window.schoolSpeech=(()=>{
    .sort((a,b)=>Number(high(b))-Number(high(a))||Number(b.default)-Number(a.default))
  }
  const sysKey=v=>'browser:'+(v.voiceURI||v.name)
- const speechName=model=>model.startsWith('kokoro:')?model.split('_')[1].replace(/^./,x=>x.toUpperCase()):model.split('-')[1]
+ const speechName=model=>model.startsWith('compact:')?'meSpeak':model.startsWith('kokoro:')?model.split('_')[1].replace(/^./,x=>x.toUpperCase()):model.split('-')[1]
  const speedLabel=n=>Number(n).toLocaleString(lang,{minimumFractionDigits:2,maximumFractionDigits:2})+'×'
  function controls(){
   return `<details class="speechPrefs"><summary>${ico('AudioLines',18)}<span>${t('Voix et débit','Voice and speed')}</span><small class="voiceName"></small>${ico('ChevronDown',15)}</summary>
@@ -55,13 +55,25 @@ window.schoolSpeech=(()=>{
  const unavailable=()=>t('Voix indisponible. Essayez une autre voix ou vérifiez votre connexion.','Voice unavailable. Try another voice or check your connection.')
  const clips=new Map()
  let preparing,prepareTimer
- const fastModel=code=>({en:'piper:en_US-amy-low',fr:'piper:fr_FR-siwis-low'})[code]||neural(code)[0]?.[0]
+ const compact=code=>['en','fr','de','tr','zh','es','pt','it'].includes(code)?'compact:'+code:null
+ const fastModel=code=>compact(code)||neural(code)[0]?.[0]
  const clipKey=(voice,sentence,speed)=>JSON.stringify([voice,speed,sentence])
  function cancelPreparation(){
   clearTimeout(prepareTimer)
   if(preparing){preparing.abort.abort();preparing=null}
  }
  let worker,workerKey='',pending=false,idle,playing=null,ctx
+ const canPrepare=()=>!navigator.connection?.saveData&&navigator.connection?.type!=='cellular'&&!/2g|3g/.test(navigator.connection?.effectiveType||'')
+ function prime(code){
+  if(!canPrepare()||pref(code)!=='fast'||!compact(code)||system(code).length||worker||playing||pending)return
+  try{
+   worker=new Worker('/voix-compact.js')
+   workerKey=compact(code)
+   worker.onerror=dispose
+   worker.postMessage({voice:code,init:true})
+   idle=setTimeout(dispose,180000)
+  }catch{dispose()}
+ }
  const active=run=>playing===run&&!run.abort.signal.aborted&&run.area.isConnected
  function dispose(){
   clearTimeout(idle)
@@ -123,7 +135,7 @@ window.schoolSpeech=(()=>{
  }
  function prepare(area,preview=false){
   clearTimeout(prepareTimer)
-  if(!area||playing||navigator.connection?.saveData||navigator.connection?.type==='cellular'||/2g|3g/.test(navigator.connection?.effectiveType||''))return
+  if(!area||playing||!canPrepare())return
   prepareTimer=setTimeout(async()=>{
    if(!area.isConnected||readingTask||playing||document.hidden||preparing||pending)return
    const code=language(area),choice=pref(code)
@@ -142,14 +154,14 @@ window.schoolSpeech=(()=>{
     if(preparing===job)preparing=null
     if(!ok||job.abort.signal.aborted)return
    }
-  },preview?120:280)
+  },pref(language(area))==='fast'?15:preview?120:280)
  }
  async function requestClip(run,selected,sentence){
   if(!active(run)&&!run.warming)run.voiceJob=true
   if(run.abort.signal.aborted)throw Error("cancel")
   clearTimeout(idle)
-  const [engine,voice]=selected.split(':'),key=engine==='kokoro'?engine:voice
-  if(workerKey!==key){dispose();worker=new Worker('/voix-worker.js',{type:'module'});workerKey=key}
+  const [engine,voice]=selected.split(':'),key=engine==='kokoro'?engine:selected
+  if(workerKey!==key){dispose();worker=engine==='compact'?new Worker('/voix-compact.js'):new Worker('/voix-worker.js',{type:'module'});workerKey=key}
   pending=true
   try{
    return await new Promise((resolve,reject)=>{
@@ -229,7 +241,7 @@ window.schoolSpeech=(()=>{
    model=fastModel(code)
    voice=sys.find(v=>v.localService&&high(v))||sys.find(v=>v.localService)||sys[0]
    const first=clipKey(model,sentences[0],run.speed)
-   if(!voice&&!local()&&!clips.has(first)&&!preparing&&window.speechSynthesis&&!window.speechSynthesis.getVoices?.().length&&window.SpeechSynthesisUtterance&&!window.noSystemVoice){
+   if(!voice&&!compact(code)&&!local()&&!clips.has(first)&&!preparing&&window.speechSynthesis&&!window.speechSynthesis.getVoices?.().length&&window.SpeechSynthesisUtterance&&!window.noSystemVoice){
     voice={name:t('Lecture rapide','Quick playback'),lang:code==='zh'?'zh-CN':code,guess:true}
    }
   }
@@ -268,6 +280,7 @@ window.schoolSpeech=(()=>{
       if(!active(run))return
       if(model?.startsWith('kokoro:')){model='piper:en_US-amy-medium';i--;continue}
       if(model?.endsWith('-low')){model=model.replace(/-low$/,'-medium');i--;continue}
+      if(!sys.length&&compact(code)&&model!==compact(code)){model=compact(code);backup=true;i--;continue}
       if(!sys.length)throw Error()
       voice=sys[0];backup=true;i--;continue
      }
@@ -310,5 +323,5 @@ window.schoolSpeech=(()=>{
   const button=e.target.closest?.('[data-quick=listen],.tryVoice')
   if(button&&button.closest('[data-post]'))prepare(button.closest('[data-reader]'),button.classList.contains('tryVoice'))
  })
- return {refresh,refreshAll,play,stop,controls,phrases,selected,rate,generate,prepare,cancelPreparation}
+ return {refresh,refreshAll,play,stop,controls,phrases,selected,rate,generate,prepare,cancelPreparation,prime}
 })()

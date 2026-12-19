@@ -55,7 +55,7 @@ function quickScreen(){
  <div class="readerFoot">${button('publications',t('Voir les publications','View posts'),'BookOpen','light')}${quickButton('advanced',t('Studio avancé','Advanced studio'),'SlidersHorizontal')}</div></section>`
  const out=$('.translateBox .result')
  out.value=quick.result||'';out.lang=dest
- schoolSpeech.refresh($('.translateBox'))
+ schoolSpeech.refresh($('.translateBox'));schoolSpeech.prime(dest)
  const mode=$('#privateMode')
  $('.translateBox [data-quick=translate]').setAttribute('aria-describedby','privacyNote')
  function tell(){ $('#privacyNote').textContent=mode.checked?warning():t('Si nécessaire, le texte ou la transcription est envoyé à MyMemory. L’audio reste sur votre appareil.','If needed, text or transcripts go to MyMemory. Audio stays on your device.') }
@@ -117,6 +117,7 @@ async function loadPosts(version){
   if(!earlier.length){section.innerHTML+=`<div class="noPosts">${ico('BookOpen',36)}<h2>${t('Aucun message pour le moment','No messages yet')}</h2>${button('rencontres',t('Nos rencontres','Our gatherings'),'CalendarDays','light')}</div>`;return}
   section.insertAdjacentHTML('beforeend',earlier.slice(last).map((p,i)=>postCard(p,i+last)).join(''))
   section.querySelectorAll('[data-reader]').forEach(schoolSpeech.refresh)
+  if(!last)schoolSpeech.prime(lang)
   if(data.length>8)$('#moreArea').innerHTML=quickButton('more',t('Voir plus','Show more'))
   {
    const remaining=[]
@@ -245,6 +246,7 @@ function originalView(area){
  area.querySelector('.postCopy').hidden=false
  area.querySelector('.resultWrap').hidden=true
  area.querySelector('.result').textContent=''
+ area.querySelector('.voiceStatus').textContent=''
  schoolSpeech.refresh(area);note(area,'')
 }
 async function workerCall(task,payload){

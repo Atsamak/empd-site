@@ -146,8 +146,8 @@ async function languageWorker(){
   const {action,from,to,inputs,voice}=data
   const status=x=>postMessage({progress:x})
   if(action==='generate'){
-   const tts=await import('https://cdn.jsdelivr.net/npm/@mintplex-labs/piper-tts-web@1.0.3/dist/piper-tts-web.js')
-   const model=await tts.TtsSession.create({voiceId:voice,progress:e=>{if(e.total)status('Piper · '+Math.floor(e.loaded/e.total*100)+' %')}})
+   const tts=await import(self.origin+'/speech/piper.js')
+   const model=await tts.TtsSession.create({voiceId:voice,wasmPaths:{onnxWasm:self.origin+'/speech/',piperData:'https://cdn.jsdelivr.net/npm/@diffusionstudio/piper-wasm@1.0.0/build/piper_phonemize.data',piperWasm:'https://cdn.jsdelivr.net/npm/@diffusionstudio/piper-wasm@1.0.0/build/piper_phonemize.wasm'},progress:e=>{if(e.total)status('Piper · '+Math.floor(e.loaded/e.total*100)+' %')}})
    const blobs=[]
    for(const [i,part] of inputs.entries()){status('Piper · '+(i+1)+' / '+inputs.length);blobs.push(await model.predict(part))}
    postMessage({blobs});return

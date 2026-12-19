@@ -16,8 +16,8 @@ async function load(engine,voice){
    dtype:'q8',device:'wasm',progress_callback:e=>{if(e.status==='progress'&&e.total>1000000)report(e.progress)}
   })
  }else{
-  const {TtsSession}=await import('https://cdn.jsdelivr.net/npm/@mintplex-labs/piper-tts-web@1.0.3/dist/piper-tts-web.js')
-  model=await TtsSession.create({voiceId:voice,progress:e=>{if(e.total)report(100*e.loaded/e.total)}})
+  const {TtsSession}=await import(self.origin+'/speech/piper.js')
+  model=await TtsSession.create({voiceId:voice,wasmPaths:{onnxWasm:self.origin+'/speech/',piperData:'https://cdn.jsdelivr.net/npm/@diffusionstudio/piper-wasm@1.0.0/build/piper_phonemize.data',piperWasm:'https://cdn.jsdelivr.net/npm/@diffusionstudio/piper-wasm@1.0.0/build/piper_phonemize.wasm'},progress:e=>{if(e.total)report(100*e.loaded/e.total)}})
  }
  current=key
 }
