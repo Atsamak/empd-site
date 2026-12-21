@@ -11,10 +11,10 @@ export async function buildMedia(out){
  }
  for(const [name,widths] of Object.entries({
   campus:[720,1080,1440,1680],cours:[720,1080],horizon:[720,1080],
-  embleme:[96,160,256],bible:[420],etude:[420],louange:[420],tv:[420]
+  embleme:[96,160,256,384,512],bible:[420],etude:[420],louange:[420],tv:[420]
  })){
   const image=sharp(resolve('refonte/public/media',name+'.webp'))
   await Promise.all(widths.map(width=>image.clone().resize({width,withoutEnlargement:true})
-   .webp({quality:name==='embleme'?94:86,effort:5}).toFile(resolve(media,name+'-'+width+'.webp'))))
+   .webp({quality:name==='embleme'?96:86,smartSubsample:name==='embleme',effort:5}).toFile(resolve(media,name+'-'+width+'.webp'))))
  }
 }

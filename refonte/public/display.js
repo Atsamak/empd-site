@@ -10,7 +10,7 @@
    const [abbr,first,last]=school[lang]
    return `<span class="brandName" lang="${lang}"><b>${abbr}</b><small>${first} <br>${last}</small></span>`
   }).join('')
-  return `<a href="${href}" class="logo signature"><img src="/media/embleme.webp" srcset="/media/embleme-96.webp 96w, /media/embleme-160.webp 160w, /media/embleme-256.webp 256w" sizes="(max-width: 600px) 46px, (min-width: 2300px) 130px, 72px" width="68" height="68" alt=""><span class="brandPair">${pair}</span></a>`
+  return `<a href="${href}" class="logo signature"><img src="/media/embleme-160.webp?v=sceau1" srcset="/media/embleme-96.webp?v=sceau1 96w, /media/embleme-160.webp?v=sceau1 160w, /media/embleme-256.webp?v=sceau1 256w, /media/embleme-384.webp?v=sceau1 384w, /media/embleme-512.webp?v=sceau1 512w" sizes="(max-width: 600px) 52px, (min-width: 2300px) 140px, 72px" width="68" height="68" alt=""><span class="brandPair">${pair}</span></a>`
  }
  window.bannerPhoto=(name,index)=>{
   const widths=name==='campus'?[720,1080,1440,1680,2022]:[720,1080,1402]
