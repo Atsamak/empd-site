@@ -6,8 +6,19 @@
 <meta name="theme-color" content="#102e46">
 <title>École Mondiale de la Parole de Dieu (EMPD) · Global School of the Word of God (GSWG)</title>
 <meta name="description" content="École Mondiale de la Parole de Dieu (EMPD) · Global School of the Word of God (GSWG). Rencontres à Yaoundé, ressources bibliques et espace membre.">
-<link rel="icon" type="image/png" sizes="64x64" href="/media/sceau-64.png">
-<link rel="apple-touch-icon" sizes="180x180" href="/media/sceau-180.png">
+<link rel="icon" type="image/png" sizes="64x64" href="/media/sceau-64.png?v=enfr2">
+<link rel="apple-touch-icon" sizes="180x180" href="/media/sceau-180.png?v=enfr2">
+<script>
+if((location.hash==='#accueil'||!location.hash)&&/^\/(?:index(?:\.html)?)?$/.test(location.pathname)&&!navigator.connection?.saveData){
+ const photo=document.createElement('link')
+ photo.rel='preload'
+ photo.as='image'
+ photo.fetchPriority='high'
+ photo.imageSrcset='/media/campus-720.webp 720w, /media/campus-1080.webp 1080w, /media/campus-1440.webp 1440w, /media/campus-1680.webp 1680w, /media/campus.webp 2022w'
+ photo.imageSizes='(max-width: 540px) 800px, (max-width: 780px) 1000px, (max-width: 1240px) 1440px, 100vw'
+ document.head.append(photo)
+}
+</script>
 <link rel="canonical" href="https://www.wswg.cm/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://www.wswg.cm/">
@@ -16,23 +27,23 @@
 <meta property="og:description" content="Études bibliques, rencontres à Yaoundé et ressources en ligne. Bible studies, gatherings in Yaoundé and online resources.">
 <meta property="og:image" content="https://www.wswg.cm/media/ecole.webp">
 <meta property="og:image:alt" content="Étude biblique en groupe">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"EducationalOrganization","name":"École Mondiale de la Parole de Dieu","alternateName":["Global School of the Word of God","EMPD","GSWG"],"url":"https://www.wswg.cm/","logo":"https://www.wswg.cm/media/embleme.webp?v=sceau1","address":{"@type":"PostalAddress","streetAddress":"Happi, Odza","addressLocality":"Yaoundé","addressCountry":"CM"}}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"EducationalOrganization","name":"École Mondiale de la Parole de Dieu","alternateName":["Global School of the Word of God","EMPD","GSWG"],"url":"https://www.wswg.cm/","logo":"https://www.wswg.cm/media/embleme.webp?v=enfr2","address":{"@type":"PostalAddress","streetAddress":"Happi, Odza","addressLocality":"Yaoundé","addressCountry":"CM"}}</script>
 <link rel="stylesheet" href="/site.css">
 <link rel="stylesheet" href="/studio.css">
 <link rel="stylesheet" href="/identity.css">
 <link rel="stylesheet" href="/portal.css">
-<script src="/languages.js"></script>
-<script src="/locales.js"></script>
-<script src="/media-links.js"></script>
-<script src="/posts.js"></script>
-<script src="/post-languages.js"></script>
+<script defer src="/languages.js"></script>
+<script defer src="/locales.js"></script>
+<script defer src="/media-links.js"></script>
+<script defer src="/posts.js"></script>
+<script defer src="/post-languages.js"></script>
 <link rel="stylesheet" href="/posts.css">
-<script src="/display.js?v=sceau1"></script>
-<script src="/campus.js"></script>
+<script defer src="/display.js?v=enfr2"></script>
+<script defer src="/campus.js"></script>
 <script src="/location.js" defer></script>
 <script src="/icones.js" defer></script>
 <link rel="stylesheet" href="/navigation.css">
-<script src="/site.js" defer></script>
+<script src="/site.js?v=enfr2" defer></script>
 <script src="/studio.js" defer></script>
 <script src="/audio.js" defer></script>
 <script src="/navigation.js" defer></script>

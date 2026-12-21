@@ -46,7 +46,7 @@ const ext=(url,txt,cls='',ic='')=>`<a href="${esc(url)}" target="_blank" rel="no
 const whLink=()=>wa+encodeURIComponent(t('Bonjour EMPD, je souhaite avoir des informations sur les rencontres de l’école.','Hello GSWG, I would like to learn more about your gatherings.'))
 const button=(k,txt=label(k),ic='',cls='green')=>`<a href="#${k}" class="btn ${cls}">${ic?ico(ic):''}${txt}</a>`
 const motionPreference=window.matchMedia?.('(prefers-reduced-motion: reduce)')
-let paused=!!motionPreference?.matches
+let paused=!!motionPreference?.matches||!!navigator.connection?.saveData
 const playLabel=()=>paused?t('Faire défiler les images','Play slideshow'):t('Suspendre le défilement','Pause slideshow')
 let carousel,revealObserver
 function armCarousel(){
@@ -58,7 +58,7 @@ function armCarousel(){
  heroEl.classList.toggle('halted',paused)
  if(paused||document.hidden)return
  carousel=setTimeout(function advance(){
-  if(route!=='accueil'||document.hidden||paused)return
+  if(!heroEl.isConnected||route!=='accueil'||document.hidden||paused)return
   if(heroEl.matches(':focus-within')||heroEl.getBoundingClientRect().bottom<50||box.open||$('#nav.open')||$('#header [aria-expanded=true]')){
    carousel=setTimeout(advance,1200);return
   }
@@ -81,7 +81,7 @@ function changeSlide(n,button){
 }
 function refreshMotion(){
  revealObserver?.disconnect()
- if(!motionPreference?.matches&&'IntersectionObserver' in window){
+ if(!navigator.connection?.saveData&&!motionPreference?.matches&&'IntersectionObserver' in window){
   revealObserver=new IntersectionObserver(entries=>{
    entries.filter(e=>e.isIntersecting).forEach(e=>{
     e.target.classList.add('inSight');revealObserver.unobserve(e.target)

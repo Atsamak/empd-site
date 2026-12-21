@@ -6,8 +6,13 @@ function published(table,select){
  if(!db)throw Error('unavailable')
  return db.from(table).select(select).eq('status','published')
 }
+function bounded(query,ms){
+  if(typeof AbortSignal.timeout==='function')return query.abortSignal(AbortSignal.timeout(ms))
+  const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),ms)
+  return Promise.resolve(query.abortSignal(ctrl.signal)).finally(()=>clearTimeout(timer))
+}
 async function rows(query){
- const {data,error}=await query.abortSignal(AbortSignal.timeout(12000))
+ const {data,error}=await bounded(query,12000)
  if(error)throw error
  return data
 }
@@ -21,23 +26,26 @@ async function collect(build){
   if(page.length<100)return results
  }
 }
-let index,until=0
+let index,until=0,pending,revision=0
 window.schoolCatalogue=(force=false)=>{
  if(!db)return Promise.resolve({error:true,feed:[],posts:[],gallery:[],videos:[],resources:[]})
+ if(pending&&pending.revision===revision)return pending.promise
  if(!force&&index&&until>Date.now())return index
- until=Date.now()+60000
- index=Promise.allSettled([
+ const version=revision
+ const promise=Promise.allSettled([
   collect(posts),
   collect(()=>published('media_videos','id,title,description,video_url,video_mime_type,created_at').order('created_at',{ascending:false}).order('id')),
   collect(()=>published('resources','id,title,description,category,file_url,external_url,file_mime_type,file_name,created_at').order('id')),
   collect(()=>published('gallery_items','id,title,description,category,alt_text,image_url,media_type,media_mime_type,created_at').order('id')),
   rows(db.from('site_settings').select('setting_value').eq('setting_key','page:youtube').limit(1))
  ]).then(([p,v,r,g,y])=>{
-  if(!p.value)until=0
+  if(version===revision)until=[p,v,r,g,y].every(x=>x.status==='fulfilled')?Date.now()+60000:0
   const content={posts:p.value||[],error:!p.value,videos:v.value||[],resources:r.value||[],gallery:g.value||[],channel:y.value?.[0]?.setting_value?.url}
   content.feed=combine(content)
   return content
- })
+ }).finally(()=>{if(pending?.promise===promise)pending=null})
+ pending={revision:version,promise}
+ index=promise
  return index
 }
 function combine(c){
@@ -68,19 +76,22 @@ window.schoolPost=async id=>{
  return rows(posts().eq('id',id).limit(1))
 }
 window.extractPublication=async(...args)=>(await import('./extract.js')).extract(...args)
-window.addEventListener('storage',e=>{if(e.key==='gswg-publication')until=0})
+window.addEventListener('storage',e=>{if(e.key==='gswg-publication'){revision++;until=0}})
 
-let locationVersion=0
-async function readCampus(){
+let locationVersion=0,checkedAt=0
+async function readCampus(force=false){
+ if(!force&&Date.now()-checkedAt<30000)return
  if(!db)return
+ checkedAt=Date.now()
  const version=++locationVersion
  try{
-  const {data,error}=await db.from('site_settings').select('setting_value').eq('setting_key',window.campus.key).limit(1).abortSignal(AbortSignal.timeout(9000))
+  const {data,error}=await bounded(db.from('site_settings').select('setting_value').eq('setting_key',window.campus.key).limit(1),9000)
+  if(error)throw error
   if(version===locationVersion&&!error)window.campus.set(data?.[0]?.setting_value)
- }catch{}
+ }catch{if(version===locationVersion)checkedAt=0}
 }
 readCampus()
-window.addEventListener('storage',e=>{if(e.key==='gswg-campus-updated')readCampus()})
+window.addEventListener('storage',e=>{if(e.key==='gswg-campus-updated')readCampus(true)})
 window.addEventListener('pageshow',e=>{if(e.persisted)readCampus()})
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)readCampus()})
 window.addEventListener('hashchange',()=>{if(['#accueil','#contact','#rencontres'].includes(location.hash))readCampus()})

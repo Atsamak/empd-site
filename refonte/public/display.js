@@ -10,11 +10,12 @@
    const [abbr,first,last]=school[lang]
    return `<span class="brandName" lang="${lang}"><b>${abbr}</b><small>${first} <br>${last}</small></span>`
   }).join('')
-  return `<a href="${href}" class="logo signature"><img src="/media/embleme-160.webp?v=sceau1" srcset="/media/embleme-96.webp?v=sceau1 96w, /media/embleme-160.webp?v=sceau1 160w, /media/embleme-256.webp?v=sceau1 256w, /media/embleme-384.webp?v=sceau1 384w, /media/embleme-512.webp?v=sceau1 512w" sizes="(max-width: 600px) 52px, (min-width: 2300px) 140px, 72px" width="68" height="68" alt=""><span class="brandPair">${pair}</span></a>`
+  return `<a href="${href}" class="logo signature"><img src="/media/embleme-160.webp?v=enfr2" srcset="/media/embleme-96.webp?v=enfr2 96w, /media/embleme-160.webp?v=enfr2 160w, /media/embleme-256.webp?v=enfr2 256w, /media/embleme-384.webp?v=enfr2 384w, /media/embleme-512.webp?v=enfr2 512w" sizes="(max-width: 600px) 52px, (min-width: 2300px) 140px, 72px" width="68" height="68" alt=""><span class="brandPair">${pair}</span></a>`
  }
  window.bannerPhoto=(name,index)=>{
   const widths=name==='campus'?[720,1080,1440,1680,2022]:[720,1080,1402]
-  const srcset=widths.map((w,i)=>'/media/'+name+(i===widths.length-1?'':'-'+w)+'.webp '+w+'w').join(', ')
+  if(navigator.connection?.saveData)widths.splice(2)
+  const srcset=widths.map((w,i)=>'/media/'+name+(w===2022||w===1402?'':'-'+w)+'.webp '+w+'w').join(', ')
   return `<div class="wall wall${index}"><img src="/media/${name}.webp" srcset="${srcset}" sizes="(max-width: 540px) 800px, (max-width: 780px) 1000px, (max-width: 1240px) 1440px, 100vw" alt="" fetchpriority="high" decoding="async"></div>`
  }
  window.schoolLocale.add(`
