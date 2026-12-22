@@ -70,7 +70,8 @@ function localIndex(){
  const result=Object.keys(routeNames).filter(k=>k!=='medias').map(k=>({
   title:label(k),body:(pagesText[k]||'')+' '+(services[k]?plain(resources(k)):'')+' '+routeNames[k].join(' '),url:'#'+k,icon:pages[k]?.[1]||'Globe'
  }))
- result.push({title:t('Notre vision','Our vision')+' · '+t('Matthieu 24:14','Matthew 24:14'),body:plain(schoolVision())+' Matthieu Mathieu 24 14 Jésus Bible',url:'#ecole?vision',icon:'BookOpen'},
+ result.push({title:founderTitle(),body:'Mendo Paulin EMPD GSWG fondateur founder responsable enseignant Yaoundé '+founderRole(),url:'#ecole?fondateur',icon:'Users'},
+ {title:t('Notre vision','Our vision')+' · '+t('Matthieu 24:14','Matthew 24:14'),body:plain(schoolVision())+' Matthieu Mathieu 24 14 Jésus Bible',url:'#ecole?vision',icon:'BookOpen'},
  {title:memberLabel(),body:'membre profil connexion administration compte member login '+t('Se connecter','Sign in'),url:'/connexion.html',icon:'Users'})
  return result
 }

@@ -33,7 +33,7 @@ const routeNames={
 }
 const label=k=>t(...routeNames[k])
 const pages={
- ecole:['amis','Users'],enseignements:['bible','BookOpen'],louange:['louange','Music'],tv:['tv','MonitorPlay'],galerie:['amis','Images'],ressources:['etude','LibraryBig'],rencontres:['etude','CalendarDays'],contact:['amis','MapPin'],studio:['studio','Languages'],publications:['aube','Newspaper']
+ ecole:['aube','Users'],enseignements:['bible','BookOpen'],louange:['louange','Music'],tv:['studio','MonitorPlay'],galerie:['aube','Images'],ressources:['bible','LibraryBig'],rencontres:['mendo-paulin','CalendarDays'],contact:['aube','MapPin'],studio:['studio','Languages'],publications:['aube','Newspaper']
 }
 const siteName=()=>t('École Mondiale de la Parole de Dieu','Global School of the Word of God')
 const otherName=()=>t('Global School of the Word of God','École Mondiale de la Parole de Dieu')
@@ -125,15 +125,51 @@ function head(){
  <div><strong>${label('ressources')}</strong><a href="/connexion.html">${memberLabel()}</a>${link('ressources')}${link('studio')}${ext(whLink(),'WhatsApp')}${ext(fb,'Facebook')}</div></div>
  <div class="bottomline"><span>© ${new Date().getFullYear()} EMPD · GSWG</span><button data-action="about">${t('Mentions et confidentialité','Information and privacy')}</button></div></div>`
 }
+
+window.schoolLocale.add(`
+Founder of GSWG|Fundador de la GSWG|Gründer der GSWG|GSWG’nin kurucusu|GSWG 创办人|Fundador da GSWG|Основатель GSWG
+Enlarge the portrait|Ampliar el retrato|Porträt vergrößern|Portreyi büyüt|放大肖像|Ampliar o retrato|Увеличить портрет
+`)
+
+window.schoolLocale.add(`
+Sunrise|Amanecer|Sonnenaufgang|Gün doğumu|日出|Nascer do sol|Восход солнца
+Portrait on the terrace|Retrato en la terraza|Porträt auf der Terrasse|Terasta portre|露台人像|Retrato no terraço|Портрет на террасе
+Portrait in a black suit|Retrato con traje negro|Porträt im schwarzen Anzug|Siyah takım elbiseli portre|黑色西装人像|Retrato de terno preto|Портрет в чёрном костюме
+The school provided the three portraits, including that of its founder, Mendo Paulin. Other scenes are illustrations.|La escuela facilitó los tres retratos, incluido el de su fundador, Mendo Paulin. Las demás escenas son ilustraciones.|Die Schule hat die drei Porträts bereitgestellt, darunter das ihres Gründers Mendo Paulin. Die übrigen Szenen sind Illustrationen.|Üç portreyi, kurucusu Mendo Paulin’inki de dahil olmak üzere, okul sağladı. Diğer sahneler temsili görsellerdir.|三张肖像均由学校提供，其中包括创办人 Mendo Paulin 的肖像。其余场景为示意图。|A escola forneceu os três retratos, inclusive o do seu fundador, Mendo Paulin. As outras cenas são ilustrativas.|Школа предоставила три портрета, включая портрет своего основателя Мендо Полена. Остальные сцены являются иллюстрациями.
+`)
+function portraitNote(){return t('L’école a fourni les trois portraits, dont celui de son fondateur, M. Mendo Paulin. Les autres scènes sont des illustrations.','The school provided the three portraits, including that of its founder, Mendo Paulin. Other scenes are illustrations.')}
+function communityPair(){return '<div class="schoolPair"><img src="/media/portrait-terrasse.webp" srcset="/media/portrait-terrasse-320.webp 320w, /media/portrait-terrasse-520.webp 520w, /media/portrait-terrasse-800.webp 800w, /media/portrait-terrasse.webp 1122w" sizes="(max-width: 780px) min(40vw, 195px), 18vw" alt="" width="1122" height="1402" fetchpriority="high" decoding="async"><img src="/media/portrait-costume.webp" srcset="/media/portrait-costume-320.webp 320w, /media/portrait-costume-520.webp 520w, /media/portrait-costume-800.webp 800w, /media/portrait-costume.webp 1086w" sizes="(max-width: 780px) min(40vw, 195px), 18vw" alt="" width="1086" height="1448" fetchpriority="high" decoding="async"></div>'}
+
+const founderName=()=>lang==='fr'?'M. MENDO PAULIN':'MENDO PAULIN'
+const founderRole=()=>t('Fondateur de l’EMPD','Founder of GSWG')
+const founderTitle=()=>founderName()+' · '+founderRole()
+function founderImage(sizes,lazy=false,alt=''){
+ return `<img class="founderImage" src="/media/mendo-paulin.webp" srcset="/media/mendo-paulin-320.webp 320w, /media/mendo-paulin-520.webp 520w, /media/mendo-paulin-800.webp 800w, /media/mendo-paulin.webp 1199w" sizes="${sizes}" alt="${esc(alt)}" decoding="async" width="1199" height="1312"${lazy?' loading="lazy"':''}>`
+}
+function founderCard(profile=false){
+ const tag=profile?'button':'a'
+ const attrs=profile?`type="button" data-action="portrait" aria-label="${t('Agrandir le portrait','Enlarge the portrait')} · ${founderTitle()}"`:'href="#ecole?fondateur"'
+ return `<${tag} ${attrs} class="founderCard${profile?' profilePortrait':''}">
+  ${founderImage(profile?'(max-width: 780px) 88vw, (min-width: 1640px) 28vw, 440px':'(max-width: 780px) 44vw, 29vw')}
+  <span class="founderCaption"><span>${founderRole()}</span><strong>${founderName()}</strong></span>
+  <span class="portraitIcon">${ico(profile?'Maximize2':'ChevronRight',18)}</span>
+ </${tag}>`
+}
+function openFounder(){
+ modal(`${founderImage('min(94vw, 68vh)',false,founderTitle())}<div class="portraitLegend">${founderTitle()}</div>`,'photo founderModal')
+ box.setAttribute('aria-label',founderTitle())
+}
+
+
 const slides=()=>[
- ['campus',t('Apprendre · Comprendre · Transmettre','Learn · Understand · Share'),t('École Mondiale de la','Global School of the'),t('Parole de Dieu','Word of God'),t('Approfondir les Écritures, grandir dans la foi et partager la Parole de Dieu, depuis Yaoundé jusqu’aux nations.','Study the Scriptures, grow in faith and share the Word of God from Yaoundé to the nations.'),'ecole',t('Découvrir l’école','Discover the school'),'BookOpen'],
- ['cours',t('À Happi, Odza · Yaoundé','Happi, Odza · Yaoundé'),t('Étudier la Bible','Study the Bible'),t('ensemble','together'),t('Le jeudi et le vendredi, de 17 h à 18 h, retrouvons-nous au centre EMPD pour approfondir les Écritures.','Join us at the GSWG centre on Thursdays and Fridays from 5 to 6 pm for a closer look at Scripture.'),'contact',t('Préparer ma visite','Plan my visit'),'MapPin'],
+ ['community',t('Apprendre · Comprendre · Transmettre','Learn · Understand · Share'),t('École Mondiale de la','Global School of the'),t('Parole de Dieu','Word of God'),t('Approfondir les Écritures, grandir dans la foi et partager la Parole de Dieu, depuis Yaoundé jusqu’aux nations.','Study the Scriptures, grow in faith and share the Word of God from Yaoundé to the nations.'),'ecole',t('Découvrir l’école','Discover the school'),'BookOpen'],
+ ['mendo-paulin',t('À Happi, Odza · Yaoundé','Happi, Odza · Yaoundé'),t('Étudier la Bible','Study the Bible'),t('ensemble','together'),t('Le jeudi et le vendredi, de 17 h à 18 h, retrouvons-nous au centre EMPD pour approfondir les Écritures.','Join us at the GSWG centre on Thursdays and Fridays from 5 to 6 pm for a closer look at Scripture.'),'contact',t('Préparer ma visite','Plan my visit'),'MapPin'],
  ['horizon',t('Bibliothèque biblique','Bible library'),t('La Parole au','The Word in'),t('quotidien','daily life'),t('Lire un passage, le comparer dans plusieurs langues et préparer ses questions pour la prochaine rencontre.','Read a passage, compare it across languages and prepare your questions for our next gathering.'),'ressources',t('Voir les ressources','Explore resources'),'LibraryBig']
 ]
 function hero(){
  const [img,tag,l1,l2,desc,key,cta,ic]=slides()[slide]
- return `${window.bannerPhoto(img,slide)}
- <div class="wrap heroInner"><div class="heroCopy" aria-live="polite"><div class="eyebrow">${tag}</div>
+ return `${img==="community"?'<div class="wall wall0"></div>':img==="mendo-paulin"?'<div class="wall wall1 founderWall"></div>':window.bannerPhoto(img,slide)}
+ <div class="wrap heroInner${img==='mendo-paulin'?' founderSlide':img==='community'?' pairSlide':''}">${img==='mendo-paulin'?founderCard():img==='community'?communityPair():''}<div class="heroCopy" aria-live="polite"><div class="eyebrow">${tag}</div>
  <h1>${l1} <br><em>${l2}</em></h1><p>${desc}</p>
  <div class="actions">${button(key,cta,ic,'gold')}${button('rencontres',t('Nos rencontres','Our gatherings'),'CalendarDays','outline')}</div></div>
  <div class="heroControls"><div class="points"><span aria-hidden="true">0${slide+1}</span>${slides().map((s,i)=>`<button data-action="slide" data-id="${i}" aria-label="${s[2]} ${s[3]}" aria-pressed="${slide===i}"></button>`).join('')}<span aria-hidden="true">03</span></div>
@@ -141,7 +177,9 @@ function hero(){
 }
 function tile(k){
  const [image,ic]=pages[k]
- return `<a class="tile" href="#${k}"><img src="media/${image}.webp" srcset="media/${image}-420.webp 420w, media/${image}.webp ${image==='bible'?801:764}w" sizes="(max-width:370px) 90vw, (max-width:1040px) 44vw, 22vw" alt="" decoding="async" loading="lazy"><span class="tileArrow">${ico('ChevronRight',20)}</span><div><span class="tileIcon">${ico(ic,23)}</span><h3>${k==='louange'?t('Louange & adoration','Praise & worship'):label(k)}</h3></div></a>`
+ const teaching=k==='enseignements'
+ const photo=teaching?founderImage('(max-width:370px) 75vw, (max-width:1040px) 34vw, 17vw',true,founderTitle()):`<img src="media/${image}.webp" srcset="media/${image}-420.webp 420w, media/${image}.webp ${['bible','studio'].includes(image)?801:764}w" sizes="(max-width:370px) 90vw, (max-width:1040px) 44vw, 22vw" alt="" decoding="async" loading="lazy">`
+ return `<a class="tile${teaching?' teacherTile':''}" href="#${k}">${photo}<span class="tileArrow">${ico('ChevronRight',20)}</span><div><span class="tileIcon">${ico(ic,23)}</span><h3>${k==='louange'?t('Louange & adoration','Praise & worship'):label(k)}</h3></div></a>`
 }
 function home(){
  return `<section id="hero" class="hero" aria-label="${siteName()}">${hero()}</section>
@@ -150,7 +188,7 @@ function home(){
  <div class="tiles">${['enseignements','louange','tv','ressources'].map(tile).join('')}</div></section>
  <section class="wrap homeRead"><div class="readMark">${ico('AudioLines',29)}</div><div><h3>${t('Publications en plusieurs langues','Multilingual posts')}</h3><p>${t('Lisez les messages de l’école ou écoutez-les dans votre langue.','Read school messages or listen in your language.')}</p></div><div class="deskButtons">${button('publications',t('Voir les publications','View posts'),'BookOpen','light')}${button('studio',t('Traduction rapide','Quick translation'),'Languages','green')}</div></section>
  ${schoolVision()}
- <section class="soft"><div class="wrap split"><img class="feature" src="media/amis.webp" alt="" loading="lazy"><div>
+ <section class="soft"><div class="wrap split"><img class="feature" src="media/horizon.webp" alt="" loading="lazy"><div>
  <div class="eyebrow">${t('La vie de l’école','School life')}</div>
  <h2>${t('Une école à Yaoundé, ouverte au monde','A school in Yaoundé, open to the world')}</h2>
  <p>${t('À Happi, dans le quartier d’Odza, nous nous retrouvons chaque semaine pour étudier la Bible. Chacun peut venir avec ses questions et prendre part aux échanges.','In Happi, in the Odza neighbourhood, we meet every week to study the Bible. Bring your questions and take part in the conversation.')}</p>
@@ -213,13 +251,14 @@ function upcoming(){
  return list
 }
 function pageHead(k,desc,title=label(k)){
+ if(['rencontres','tv','ecole','contact'].includes(k))return `<section class="pageHead hostedHead"><div class="wrap"><div><div class="crumb"><a href="#accueil">${label('accueil')}</a>${ico('ChevronRight',16)} ${label(k)}</div><h1>${title}</h1><p>${desc}</p></div>${k==='ecole'||k==='contact'?communityPair():founderCard()}</div></section>`
  return `<section class="pageHead"><img src="media/${pages[k][0]}.webp" alt=""><div class="wrap"><div class="crumb"><a href="#accueil">${label('accueil')}</a>${ico('ChevronRight',16)} ${label(k)}</div><h1>${title}</h1><p>${desc}</p></div></section>`
 }
 function detail(items){return `<div class="details">${items.map(([k,p])=>`<details><summary>${k}${ico('Plus')}</summary><p>${p}</p></details>`).join('')}</div>`}
 function info(k){
  const school=k==='ecole'
  return pageHead(k,school?t('L’École Mondiale de la Parole de Dieu (EMPD), ou Global School of the Word of God (GSWG), a été fondée à Yaoundé par Mendo Paulin, qui en est le responsable.','Mendo Paulin founded the Global School of the Word of God (GSWG), or École Mondiale de la Parole de Dieu (EMPD), in Yaoundé and leads the school.'):t('Des études bibliques et des rencontres pour apprendre à lire les Écritures et les mettre en pratique.','Bible studies and gatherings to explore the Scriptures and put them into practice.'))+
- `<section class="wrap split"><div><div class="eyebrow">${school?t('Notre mission','Our mission'):t('Se former','Study with us')}</div><h2>${school?t('Transmettre la Parole de Dieu','Sharing the Word of God'):t('Comment se déroule une étude ?','What happens at a Bible study?')}</h2>
+ `<section class="wrap split founderSection"${school?' id="fondateur"':''}><div><div class="eyebrow">${school?t('Notre mission','Our mission'):t('Se former','Study with us')}</div><h2>${school?t('Transmettre la Parole de Dieu','Sharing the Word of God'):t('Comment se déroule une étude ?','What happens at a Bible study?')}</h2>
  <p>${school?t('Depuis Yaoundé, l’EMPD accompagne celles et ceux qui veulent comprendre la Bible et en parler autour d’eux. L’étude en groupe se prolonge par la lecture personnelle, dans sa propre langue.','Based in Yaoundé, GSWG helps people understand the Bible and share it with others. Group study continues through personal reading in your own language.'):t('Avant la rencontre, choisissez un passage et notez vos questions. Au centre, nous le relisons ensemble en prenant le temps de situer les mots dans leur contexte.','Choose a passage and write down your questions before the gathering. At the centre, we read it together and consider the words in context.')}</p>
  ${detail(school?[
  [t('Une première visite','Your first visit'),t('Retrouvez-nous le jeudi ou le vendredi, de 17 h à 18 h à Happi, Odza. Vous pouvez contacter le centre pour préciser votre itinéraire.','Meet us on Thursday or Friday, from 5 to 6 pm in Happi, Odza. Contact the centre if you need directions.')]]:[
@@ -227,7 +266,7 @@ function info(k){
  [t('Préparer ses questions','Prepare questions'),t('Notez un mot difficile et une idée à éclaircir. Apportez les références exactes pour les retrouver pendant la rencontre.','Write down a difficult word or an idea to clarify. Bring the references so you can find them during the gathering.')],
  [t('Poursuivre chez soi','Continue at home'),t('Reprenez vos notes après la rencontre. Choisissez une application concrète à essayer dans la semaine.','Review your notes after the gathering. Choose one practical step for the week ahead.')]])}
  <div class="actions">${button('rencontres',t('Nos rencontres','Our gatherings'),'CalendarDays')}${button(school?'contact':'ressources',school?t('Nous écrire','Contact us'):label('ressources'),'','light')}</div></div>
- <img loading="lazy" src="media/${school?'etude':'priere'}.webp" class="feature tall" alt=""></section>`
+ ${founderCard(true)}</section>`
 }
 const services={
  tv:[['EMCI TV','https://emcitv.com/','Français'],['GOD TV','https://www.god.tv/','English'],['TBN','https://www.tbn.org/','English'],['Daystar','https://daystar.com/live','English']],
@@ -266,10 +305,10 @@ function contact(){
  <button type="submit" class="btn green">${ico('MessageCircle')}${t('Ouvrir WhatsApp','Open WhatsApp')}</button><small>${t('Relisez et envoyez votre message dans WhatsApp.','Review and send your message in WhatsApp.')}</small></form></section>`
 }
 function pictures(){return [
- ['ecole',t('Lire ensemble','Reading together')],['etude',t('Étude en groupe','Group study')],['amis',t('La communauté','Community')],['louange',label('louange')],['bible',t('Les Écritures','Scripture')],['priere',t('Un temps de prière','A moment of prayer')]
+ ['portrait-terrasse',t('Portrait sur la terrasse','Portrait on the terrace')],['mendo-paulin',founderTitle()],['portrait-costume',t('Portrait en costume noir','Portrait in a black suit')],['louange',label('louange')],['bible',t('Les Écritures','Scripture')],['aube',t('Lever du soleil','Sunrise')]
 ]}
 function gallery(){
- return pageHead('galerie',t('Des illustrations créées pour évoquer les temps forts de la vie de l’école. Elles ne représentent pas des événements réels de l’EMPD.','Illustrations created to evoke the life of the school. These are not photographs of actual GSWG events.'))+`<section class="wrap block gallery">${pictures().map(([key,name],i)=>`<button data-action="photo" data-id="${i}"><img src="media/${key}.webp" alt=""><span>${name}</span></button>`).join('')}</section>`
+ return pageHead('galerie',portraitNote())+`<section class="wrap block gallery">${pictures().map(([key,name],i)=>`<button data-action="photo" data-id="${i}">${key==='mendo-paulin'?founderImage('(max-width: 540px) 89vw, 35vw',true):`<img loading="lazy" class="${key.startsWith('portrait-')?'communityImage':''}" src="media/${key}${key.startsWith('portrait-')?'-520':''}.webp" alt="">`}<span>${name}</span></button>`).join('')}</section>`
 }
 function photo(i){
  const pics=pictures(),[key,name]=pics[i]
@@ -277,7 +316,7 @@ function photo(i){
 }
 function about(){
  modal(`<h2>${t('À propos du site','About this website')}</h2>
- <p>${siteName()} · Happi, Odza, Yaoundé.</p><p>${t('Les images sont des illustrations générées pour le site. Les personnes représentées ne sont pas identifiées comme des membres de l’école.','Images are generated illustrations. The people shown are not identified as members of the school.')}</p>
+ <p>${siteName()} · Happi, Odza, Yaoundé.</p><p>${portraitNote()}</p>
  <p>${t('Votre position sert à choisir la langue. Vos coordonnées restent sur votre appareil. Vous pouvez refuser ou choisir votre langue à tout moment.','Your location helps us choose the language. Coordinates stay on your device. You can decline or select a language at any time.')}</p>
  <p>${t('Le site sélectionne la langue selon le pays estimé par l’hébergeur ou les préférences du navigateur. Vous pouvez modifier ce choix. Lorsque votre session est ouverte, les administrateurs voient votre dernière connexion et une estimation de votre activité récente. L’espace membre utilise Supabase pour la connexion, le profil et vos préférences d’abonnement. La consultation du site est libre.','The default language follows the country estimated by the host or browser preferences. You can change it. When signed in, administrators see your last sign-in and estimated recent activity. The member area uses Supabase for sign-in, profiles and subscriptions. The website is open to all.')}</p>
  <p>${t('Le navigateur conserve votre choix de langue et vos projets de traduction sur cet appareil. Les outils automatiques téléchargent leurs modèles à la demande. La voix de lecture dépend du navigateur.','Your browser keeps your language and translation projects on this device. Automatic tools download their models on demand. Preview voices depend on your browser.')}</p>
@@ -312,6 +351,7 @@ function render(scroll=true){
  campus.refresh()
  refreshTools()
  if(scroll)window.scrollTo(0,0)
+ if(location.hash==='#ecole?fondateur')$('#fondateur')?.scrollIntoView({block:'center'})
  if(location.hash.includes('?vision'))$('#vision')?.scrollIntoView()
  refreshMotion()
 }
@@ -338,7 +378,8 @@ document.addEventListener('click',e=>{
  const same=e.target.closest('a[href^="#"]')
  if(same?.hash==='#accueil'&&route==='accueil'&&slide!==0)changeSlide(0)
  if(same&&same.hash===location.hash){
-  if(same.hash.includes('?vision'))$('#vision')?.scrollIntoView()
+  if(same.hash==='#ecole?fondateur')$('#fondateur')?.scrollIntoView({block:'center'})
+  else if(same.hash.includes('?vision'))$('#vision')?.scrollIntoView()
   else window.scrollTo({top:0,behavior:'smooth'})
  }
  if(!act)return
@@ -346,6 +387,7 @@ document.addEventListener('click',e=>{
  if(act==='slide'){paused=true;changeSlide(+id,el)}
  if(act==='motion'){paused=!paused;el.blur();armCarousel()}
  if(act==='close')box.close()
+ if(act==='portrait')openFounder()
  if(act==='photo')photo(+id)
  if(act==='calendar')calendar(+(id||0))
  if(act==='about')about()

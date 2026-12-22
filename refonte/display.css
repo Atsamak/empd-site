@@ -421,25 +421,6 @@ button,a,input,select,summary{touch-action:manipulation}
 .mgmt.pinHost{display:contents}
 #pinForm .buttonRow{flex-wrap:wrap}
 
-/* Garder les deux visages dans le cadre du premier visuel. */
-@media(min-width:781px) and (max-width:1180px){
- .hero .wall.wall0 img{object-position:90% center}
-}
-@media(min-width:781px) and (max-width:1040px){
- .hero .wall.wall0 img{inset:0 0 auto auto;width:129%;max-width:none;height:auto;object-position:right top;transform-origin:92% 42%;mask-image:linear-gradient(#000 74%,transparent)}
- .hero .wall.wall0:after{background:linear-gradient(90deg,#061d35fa,#061d35dc 31%,#021e3b19 59%,transparent),linear-gradient(0deg,#071f34,transparent 21%)}
- .hero .wall0 + .heroInner h1{font-size:4.85vw;max-width:46vw}
- .hero .wall0 + .heroInner p{max-width:43vw}
-}
-@media(max-width:780px){
- .hero .wall.wall0 img{object-position:96% 50%;height:min(60%,82vw);mask-image:linear-gradient(#000 73%,transparent 100%)}
- .hero .wall.wall0:after{background:linear-gradient(0deg,#061e32 0%,#061e32 36%,#061e3290 51%,transparent 77%)}
-}
-@media(max-width:540px){
- .hero .wall.wall0 img{height:min(56%,82vw)}
- .hero .wall.wall0:after{background:linear-gradient(0deg,#061e32 0%,#061e32 41%,#061e3270 53%,transparent 74%)}
-}
-
 @keyframes schoolArrival {
  0%{opacity:.27;transform:scaleX(.02)}
  56%{opacity:1;transform:scaleX(.73)}
@@ -451,3 +432,160 @@ button,a,input,select,summary{touch-action:manipulation}
  #hero:before{content:"";position:absolute;inset:0 0 auto;z-index:3;height:3px;pointer-events:none;transform-origin:left;background:linear-gradient(94deg,#b58525,#ffe9a8,#f7bd4c);animation:schoolArrival 1.15s ease-out both}
  .hero .wall0 + .heroInner .heroCopy>*{animation-duration:.85s}
 }
+
+
+/* Portrait fourni par l’école */
+.founderCard{
+ position:relative;display:block;isolation:isolate;overflow:hidden;aspect-ratio:1199/1312;
+ border-radius:1.15rem;color:white;text-align:left;background:#071d38;
+ box-shadow:0 1rem 2.2rem #091b3024,0 0 0 1px #b38a48a1
+}
+.founderCard .founderImage{
+ display:block;width:100%;height:100%;object-fit:contain;
+}
+.founderCard:after{
+ content:"";position:absolute;inset:0;background:linear-gradient(0deg,#031832fc 0%,#051833e0 9%,#04173275 22%,transparent 37%);
+ pointer-events:none;
+}
+.founderCaption{
+ position:absolute;inset:auto 1.3rem 1.35rem;z-index:1;display:grid;gap:.33rem;
+}
+.founderCaption>span{display:flex;align-items:center;gap:.65rem;color:#ffdb8a;font-size:.74rem;line-height:1.35;text-transform:uppercase;letter-spacing:.12em;font-weight:780}
+.founderCaption>span:before{content:"";height:2px;width:1.7rem;flex:none;background:currentColor}
+.founderCaption strong{font:560 clamp(1.32rem,1.88vw,1.95rem)/1.15 var(--serif);letter-spacing:-.025em}
+.portraitIcon{
+ position:absolute;top:.92rem;right:.92rem;z-index:1;width:2.3rem;height:2.3rem;display:grid;place-items:center;
+ border:1px solid #ffffff9e;background:#081d3ab5;color:white;border-radius:50%
+}
+.founderCard:is(:hover,:focus-visible) .portraitIcon{background:#ffda84;color:#071d38;border-color:#ffda84}
+.founderSection{scroll-margin-top:1.5rem}
+.profilePortrait{justify-self:center;width:min(92%,26rem);cursor:zoom-in}
+.profilePortrait .founderCaption{inset:auto 1.55rem 1.6rem}
+.profilePortrait .founderCaption strong{font-size:clamp(1.45rem,2.2vw,2.02rem)}
+dialog.founderModal{width:min(90vw,68dvh,42rem);background:#071d38;color:white}
+dialog.founderModal img{display:block;width:100%;height:auto;max-height:74dvh;object-fit:contain}
+.portraitLegend{padding:1rem;text-align:center;font-size:1rem;color:white}
+.gallery .founderImage{object-position:center 8%;height:auto}
+.tile.teacherTile{background:linear-gradient(120deg,#061c34,#17426b)}
+.tile.teacherTile .founderImage{
+ inset:0 0 auto auto;height:100%;width:auto;max-width:100%;object-position:center 10%;
+ mask-image:linear-gradient(90deg,transparent,black 20%)
+}
+.tile.teacherTile:after{background:linear-gradient(0deg,#031734fc 0%,#041a35aa 19%,transparent 47%),linear-gradient(90deg,#051b345c,transparent 78%)}
+.hero .wall.founderWall,.pageHead.hostedHead{
+ background:radial-gradient(ellipse 56% 135% at 78% 43%,#21496a,transparent 83%),linear-gradient(115deg,#041930,#0c2d4a)
+}
+.hero .wall.founderWall:after,.pageHead.hostedHead:after{
+ background:none;position:absolute;inset:auto auto 47% 74%;transform:translate(-50%,50%);width:40vw;aspect-ratio:1;height:auto;
+ border:1px solid #ffdc8c2e;box-shadow:0 0 0 .7rem #ffd47805,0 0 0 calc(.7rem + 1px) #ffd47814,0 0 0 6rem #ffd47802,0 0 0 calc(6rem + 1px) #ffd47815;border-radius:50%;pointer-events:none
+}
+.founderSlide>.founderCard{position:absolute;top:7%;right:5%;width:min(36%,calc(var(--h)*.64));box-shadow:0 1rem 3rem #00102352,0 0 0 1px #ffe6b480,0 0 0 .48rem #ffda8a0a}
+.hostedHead{padding:2.2rem 0}
+.hostedHead>.wrap{display:flex;align-items:center;justify-content:space-between;gap:2rem}
+.hostedHead .founderCard{width:min(35%,19rem);margin-right:7%;flex:none}
+.hostedHead p{max-width:35em}
+.hostedHead .founderCaption strong{font-size:1.46rem}
+@media(min-width:781px) and (max-width:1070px){
+ .founderSlide>.founderCard{right:0;top:13%;width:36%}
+ .founderSlide .heroCopy{width:61%}
+ .founderCard .founderCaption{inset:auto 1rem 1rem}
+ .founderCard .founderCaption strong{font-size:1.26rem}
+ .founderCard .founderCaption>span{font-size:.63rem;letter-spacing:.075em}
+ .hostedHead .founderCard{margin-right:1%}
+ .founderSlide .btn{white-space:normal}
+}
+@media(max-width:780px){
+ .founderSlide.heroInner{justify-content:center;padding-top:2.1rem;gap:2rem}
+ .founderSlide>.founderCard,.hostedHead .founderCard{
+  display:flex;gap:1.1rem;align-items:center;position:relative;inset:auto;width:100%;height:auto;aspect-ratio:auto;
+  background:none;box-shadow:none;overflow:visible;margin:0;border-radius:.5rem
+ }
+ .founderCard:not(.profilePortrait) .founderImage{width:min(44%,13.5rem);height:auto;aspect-ratio:1199/1312;border-radius:.85rem;box-shadow:0 .4rem 1.1rem #0003,0 0 0 1px #ffde96c4}
+ .founderCard:not(.profilePortrait):after{content:none}
+ .founderCard:not(.profilePortrait) .founderCaption{position:static;padding-bottom:2.1rem;gap:.55rem}
+ .founderCard:not(.profilePortrait) .founderCaption>span{font-size:clamp(.59rem,2.5vw,.75rem);letter-spacing:.085em;display:block}
+ .founderCard:not(.profilePortrait) .founderCaption>span:before{display:block;margin-bottom:.63rem}
+ .founderCard:not(.profilePortrait) .founderCaption strong{font-size:clamp(1.25rem,5.4vw,2rem);max-width:11ch;text-wrap:balance}
+ .founderCard:not(.profilePortrait) .portraitIcon{top:auto;right:auto;left:calc(min(44%,13.5rem) + 1.1rem);bottom:7%;width:1.85rem;height:1.85rem}
+ .hostedHead>.wrap{flex-direction:column;align-items:start;gap:1.75rem}
+ .founderSection{gap:2.4rem}
+ .profilePortrait{width:min(100%,24rem)}
+ .hero .wall.founderWall:after,.pageHead.hostedHead:after{width:115vw;left:14%;bottom:77%}
+}
+@media(max-width:540px){
+ .founderSection .profilePortrait{grid-row:1;width:min(92%,20rem)}
+ .profilePortrait .founderCaption{inset:auto 1.1rem 1.1rem}
+ .profilePortrait .founderCaption strong{font-size:1.36rem}
+ .profilePortrait .founderCaption>span{font-size:.62rem}
+ .tile.teacherTile .founderImage{mask-image:none}
+ .tile.teacherTile .tileIcon{display:none}
+ .founderSlide.heroInner{gap:1.6rem;padding-top:1.65rem}
+}
+
+
+
+/* Les deux portraits gardent leurs proportions d'origine. */
+.schoolPair{display:flex;align-items:center;justify-content:center;gap:4.2%;position:relative;isolation:isolate}
+.schoolPair>img{
+ display:block;position:static;inset:auto;width:47%;max-width:none;height:auto;max-height:none;
+ object-fit:contain;z-index:auto;animation:none;
+ border-radius:clamp(9px,1.1vw,20px);border:1px solid #ffdb8acf;
+ box-shadow:0 1rem 2.5rem #020f2852,0 0 0 .32rem #fff3d00e
+}
+.schoolPair>img:first-child{transform:translateY(-7%)}
+.schoolPair>img:nth-child(2){transform:translateY(7%)}
+.schoolPair:before{content:"";position:absolute;z-index:-1;width:88%;aspect-ratio:1;border-radius:50%;border:1px solid #ffce693d;
+ box-shadow:0 0 0 .55rem #ffce6904,0 0 0 calc(.55rem + 1px) #ffce6919,0 0 0 4rem #ffce6904,0 0 0 calc(4rem + 1px) #ffce6914;pointer-events:none}
+
+
+.hero .wall.wall0{background:radial-gradient(ellipse 48% 100% at 78% 47%,#20476e,transparent 100%),linear-gradient(118deg,#031732,#0c2d50)}
+.hero .wall.wall0:after{background:none}
+.hero .pairSlide>.schoolPair{position:absolute;inset:44% 0 auto auto;transform:translateY(-50%);width:43%}
+.hero .pairSlide .heroCopy{width:56%}
+@media(min-width:781px) and (max-width:1180px){
+ .hero .pairSlide h1{font-size:4.84vw}
+ .hero .pairSlide .heroCopy{width:55%}
+ .hero .pairSlide .actions{gap:.56rem}
+ .hero .pairSlide .btn{font-size:.9rem;min-height:3.1rem;padding-inline:.88rem;white-space:normal}
+}
+@media(max-width:780px){
+ .hero .pairSlide.heroInner{justify-content:center;padding-top:2.5rem;gap:2.3rem;padding-bottom:5.4rem}
+ .hero .pairSlide>.schoolPair{position:relative;inset:auto;transform:none;width:min(93%,26rem);align-self:center}
+ .hero .pairSlide .heroCopy{width:100%}
+ .hero .pairSlide .schoolPair:before{width:76%;box-shadow:0 0 0 .5rem #ffce6905,0 0 0 calc(.5rem + 1px) #ffce691a}
+}
+@media(max-width:540px){
+ .hero .pairSlide.heroInner{padding-top:2rem;gap:2rem}
+ .hero .pairSlide>.schoolPair{width:min(96%,23rem)}
+}
+@media(prefers-reduced-motion:no-preference){
+ .hero .schoolPair{animation:pairEntry 1.04s cubic-bezier(.18,.65,.25,1) backwards}
+ @keyframes pairEntry{from{opacity:0;translate:0 .55rem}to{opacity:1;translate:none}}
+}
+.hostedHead .schoolPair{width:min(42%,32rem);flex:none}
+.hostedHead:has(.schoolPair){padding-block:clamp(3rem,5vw,5rem)}
+.hostedHead:has(.schoolPair):after{display:none}
+@media(max-width:780px){
+ .hostedHead .schoolPair{width:min(95%,22rem);margin:1.1rem auto .7rem}
+ .hostedHead:has(.schoolPair){padding-block:2rem}
+}
+.account .portalPhoto{
+ flex-direction:column;align-items:stretch;justify-content:center;gap:clamp(2rem,3.9vw,4.6rem);
+ background:radial-gradient(ellipse 110% 83% at 70% 22%,#1f466b,transparent),#041934;
+ padding-block:clamp(2.4rem,4.7vw,5rem)
+}
+.account .portalPhoto:after{display:none}
+.account .portalPhoto .schoolPair{flex:none}
+.account .portalPhoto .schoolPair>img{object-fit:contain;position:static;width:47%;height:auto;animation:none}
+.account .portalPhoto .schoolPair:before{width:72%}
+.account .portalPhoto h2{font-size:clamp(2rem,3.2vw,3.1rem)}
+@media(max-width:700px){
+ .account .portalPhoto{gap:1.65rem;padding:1.7rem 1.2rem 1.3rem}
+ .account .portalPhoto .schoolPair{width:min(95%,18rem);margin:auto}
+ .account .portalPhoto h2{font-size:1.6rem;margin:.45rem 0;max-width:none}
+ .account .portalPhoto .schoolPair:before{display:none}
+}
+.gallery .communityImage,.gallery .founderImage{height:auto;object-fit:contain;aspect-ratio:1199/1312;background:#082442}
+.gallery button{align-self:start}
+.photo img{height:auto}
+
