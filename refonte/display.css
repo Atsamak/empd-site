@@ -420,3 +420,28 @@ button,a,input,select,summary{touch-action:manipulation}
 
 .mgmt.pinHost{display:contents}
 #pinForm .buttonRow{flex-wrap:wrap}
+
+/* Garder les deux visages dans le cadre du premier visuel. */
+@media(min-width:781px) and (max-width:1180px){
+ .hero .wall.wall0 img{object-position:90% center}
+}
+@media(max-width:780px){
+ .hero .wall.wall0 img{object-position:96% 50%;height:min(60%,82vw);mask-image:linear-gradient(#000 73%,transparent 100%)}
+ .hero .wall.wall0:after{background:linear-gradient(0deg,#061e32 0%,#061e32 36%,#061e3290 51%,transparent 77%)}
+}
+@media(max-width:540px){
+ .hero .wall.wall0 img{height:min(56%,82vw)}
+ .hero .wall.wall0:after{background:linear-gradient(0deg,#061e32 0%,#061e32 41%,#061e3270 53%,transparent 74%)}
+}
+
+@keyframes schoolArrival {
+ 0%{opacity:.27;transform:scaleX(.02)}
+ 56%{opacity:1;transform:scaleX(.73)}
+ 88%{opacity:1;transform:scaleX(1)}
+ 100%{opacity:0;transform:scaleX(1)}
+}
+
+@media(prefers-reduced-motion:no-preference){
+ #hero:before{content:"";position:absolute;inset:0 0 auto;z-index:3;height:3px;pointer-events:none;transform-origin:left;background:linear-gradient(94deg,#b58525,#ffe9a8,#f7bd4c);animation:schoolArrival 1.15s ease-out both}
+ .hero .wall0 + .heroInner .heroCopy>*{animation-duration:.85s}
+}
