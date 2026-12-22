@@ -19,7 +19,8 @@ function videoMarkup(p){
  if(yt){
   const link=ext(yt.url,t('Voir sur YouTube','Watch on YouTube'),'btn light','CirclePlay')
   if(!yt.id||p.attachment_mime_type==='video/youtube-link')return link
-  return `<div class="videoBox"><button class="videoStart" data-watch="${yt.id}" aria-label="${esc(p.title)} · YouTube">${ico('CirclePlay',54)}<span>${t('Lire ici','Play here')} · YouTube</span></button>${link}</div>`
+  const lesson=schoolMedia.destination(p)==='enseignements'
+  return `<div class="videoBox"><button class="videoStart${lesson?' lessonPoster':''}" data-watch="${yt.id}" aria-label="${esc(p.title)} · YouTube">${ico('CirclePlay',54)}<span>${t('Lire ici','Play here')} · YouTube</span></button>${link}</div>`
  }
  if(src&&(/^video\/(mp4|webm|quicktime)$/i.test(p.attachment_mime_type)||/\.(mp4|webm|mov)([?#]|$)/i.test(src)))return `<video class="localVideo" preload="metadata" src="${esc(src)}" controls playsinline></video>`
  return ''
@@ -71,6 +72,7 @@ function localIndex(){
   title:label(k),body:(pagesText[k]||'')+' '+(services[k]?plain(resources(k)):'')+' '+routeNames[k].join(' '),url:'#'+k,icon:pages[k]?.[1]||'Globe'
  }))
  result.push({title:founderTitle(),body:'Mendo Paulin EMPD GSWG fondateur founder responsable enseignant Yaoundé '+founderRole(),url:'#ecole?fondateur',icon:'Users'},
+ {title:t('La vie de l’école','School life'),body:'portraits photos accueil '+label('galerie')+' '+founderTitle(),url:'#accueil?portraits',icon:'Images'},
  {title:t('Notre vision','Our vision')+' · '+t('Matthieu 24:14','Matthew 24:14'),body:plain(schoolVision())+' Matthieu Mathieu 24 14 Jésus Bible',url:'#ecole?vision',icon:'BookOpen'},
  {title:memberLabel(),body:'membre profil connexion administration compte member login '+t('Se connecter','Sign in'),url:'/connexion.html',icon:'Users'})
  return result

@@ -589,3 +589,18 @@ dialog.founderModal img{display:block;width:100%;height:auto;max-height:74dvh;ob
 .gallery button{align-self:start}
 .photo img{height:auto}
 
+
+/* La vie de l’école — les trois photos restent visibles ensemble. */
+.lifePortraits{display:grid;grid-template-columns:1fr 1.52fr 1fr;gap:2.4%;align-items:center;isolation:isolate;position:relative;padding-block:6%}
+.lifePortraits:before{content:"";position:absolute;inset:0 9%;background:linear-gradient(120deg,#061d38,#194269);border-radius:1.4rem;z-index:-1;box-shadow:inset 0 0 0 .4rem #06213e,inset 0 0 0 calc(.4rem + 1px) #efc9817a}
+.lifePortraits button{position:relative;border-radius:clamp(.55rem,1vw,1.1rem);box-shadow:0 .6rem 1.35rem #00142c2e,0 0 0 1px #ffe7b1;cursor:zoom-in}
+.lifePortraits img{width:100%;height:auto;object-fit:contain;border-radius:inherit}
+.lifePortraits button span{display:grid;place-items:center;position:absolute;right:.55rem;bottom:.55rem;border-radius:50%;width:1.85rem;height:1.85rem;background:#04213cde;color:#fff;border:1px solid #ffe5a8b8}
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+ .lifePortraits button{transition:transform .25s}
+ .lifePortraits button:is(:focus-visible,:hover){transform:translateY(-.32rem)}
+ .lifePortraits button:is(:focus-visible,:hover) span{background:var(--gold);color:var(--deep)}
+}
+@media(max-width:780px){.lifePortraits{width:min(100%,32rem);margin:auto;padding-block:min(6%,2rem)}}
+@media(max-width:540px){.lifePortraits button span{width:1.35rem;height:1.35rem;right:.35rem;bottom:.35rem}.lifePortraits button svg{width:.8rem}}
+

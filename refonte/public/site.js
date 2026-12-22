@@ -181,6 +181,16 @@ function tile(k){
  const photo=teaching?founderImage('(max-width:370px) 75vw, (max-width:1040px) 34vw, 17vw',true,founderTitle()):`<img src="media/${image}.webp" srcset="media/${image}-420.webp 420w, media/${image}.webp ${['bible','studio'].includes(image)?801:764}w" sizes="(max-width:370px) 90vw, (max-width:1040px) 44vw, 22vw" alt="" decoding="async" loading="lazy">`
  return `<a class="tile${teaching?' teacherTile':''}" href="#${k}">${photo}<span class="tileArrow">${ico('ChevronRight',20)}</span><div><span class="tileIcon">${ico(ic,23)}</span><h3>${k==='louange'?t('Louange & adoration','Praise & worship'):label(k)}</h3></div></a>`
 }
+function lifePortraits(){
+ const photos=pictures()
+ return `<div class="lifePortraits">${['portrait-costume','mendo-paulin','portrait-terrasse'].map(key=>{
+  const id=photos.findIndex(([slug])=>slug===key)
+  const name=photos[id][1]
+  const image=key==='mendo-paulin'?founderImage('(max-width: 780px) 36vw, 16vw',true):
+   `<img src="/media/${key}-520.webp" srcset="/media/${key}-320.webp 320w, /media/${key}-520.webp 520w, /media/${key}-800.webp 800w" sizes="(max-width: 780px) 24vw, 11vw" width="${key==='portrait-costume'?1086:1122}" height="${key==='portrait-costume'?1448:1402}" loading="lazy" decoding="async" alt="">`
+  return `<button type="button" data-action="photo" data-id="${id}" aria-label="${esc(t('Agrandir le portrait','Enlarge the portrait')+' · '+name)}">${image}<span>${ico('Maximize2',16)}</span></button>`
+ }).join('')}</div>`
+}
 function home(){
  return `<section id="hero" class="hero" aria-label="${siteName()}">${hero()}</section>
  ${gatheringStrip()}
@@ -188,7 +198,7 @@ function home(){
  <div class="tiles">${['enseignements','louange','tv','ressources'].map(tile).join('')}</div></section>
  <section class="wrap homeRead"><div class="readMark">${ico('AudioLines',29)}</div><div><h3>${t('Publications en plusieurs langues','Multilingual posts')}</h3><p>${t('Lisez les messages de l’école ou écoutez-les dans votre langue.','Read school messages or listen in your language.')}</p></div><div class="deskButtons">${button('publications',t('Voir les publications','View posts'),'BookOpen','light')}${button('studio',t('Traduction rapide','Quick translation'),'Languages','green')}</div></section>
  ${schoolVision()}
- <section class="soft"><div class="wrap split"><img class="feature" src="media/horizon.webp" alt="" loading="lazy"><div>
+ <section class="soft" id="vie-ecole"><div class="wrap split">${lifePortraits()}<div>
  <div class="eyebrow">${t('La vie de l’école','School life')}</div>
  <h2>${t('Une école à Yaoundé, ouverte au monde','A school in Yaoundé, open to the world')}</h2>
  <p>${t('À Happi, dans le quartier d’Odza, nous nous retrouvons chaque semaine pour étudier la Bible. Chacun peut venir avec ses questions et prendre part aux échanges.','In Happi, in the Odza neighbourhood, we meet every week to study the Bible. Bring your questions and take part in the conversation.')}</p>
@@ -351,6 +361,7 @@ function render(scroll=true){
  campus.refresh()
  refreshTools()
  if(scroll)window.scrollTo(0,0)
+ if(location.hash==='#accueil?portraits')$('#vie-ecole')?.scrollIntoView({block:'center'})
  if(location.hash==='#ecole?fondateur')$('#fondateur')?.scrollIntoView({block:'center'})
  if(location.hash.includes('?vision'))$('#vision')?.scrollIntoView()
  refreshMotion()
@@ -378,7 +389,8 @@ document.addEventListener('click',e=>{
  const same=e.target.closest('a[href^="#"]')
  if(same?.hash==='#accueil'&&route==='accueil'&&slide!==0)changeSlide(0)
  if(same&&same.hash===location.hash){
-  if(same.hash==='#ecole?fondateur')$('#fondateur')?.scrollIntoView({block:'center'})
+  if(same.hash==='#accueil?portraits')$('#vie-ecole')?.scrollIntoView({block:'center'})
+  else if(same.hash==='#ecole?fondateur')$('#fondateur')?.scrollIntoView({block:'center'})
   else if(same.hash.includes('?vision'))$('#vision')?.scrollIntoView()
   else window.scrollTo({top:0,behavior:'smooth'})
  }

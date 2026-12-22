@@ -82,7 +82,10 @@
 .videoGrid .videoBox,.videoGrid video{margin:0}
 .videoBox,.localVideo{width:100%;margin:18px 0;max-width:850px}
 .videoBox iframe,.videoStart,.localVideo{width:100%;aspect-ratio:16/9;background:#0e2637;border:none;border-radius:14px}
-.videoStart{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:white;font-weight:600;background:linear-gradient(#102f4780,#05192bda),url('/media/tv.webp') center/cover}
+.videoStart{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:white;font-weight:600;background:linear-gradient(#102f4780,#05192bda),url('/media/studio.webp') center/cover}
+.videoStart.lessonPoster{background:#092441 url('/media/mendo-paulin-520.webp') left center/auto 100% no-repeat;padding-inline-start:51.45%;gap:.4em;container-type:inline-size}
+.videoStart.lessonPoster span{font-size:clamp(.72rem,9cqi,1rem);line-height:1.3;padding-inline:.35rem}
+.videoStart.lessonPoster svg{width:clamp(1.8rem,32cqi,3.4rem);height:auto;aspect-ratio:1}
 .videoStart svg{color:var(--gold)}
 .videoBox .btn{margin-top:12px}
 .backPosts{margin:0 0 22px}
