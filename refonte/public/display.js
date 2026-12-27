@@ -15,7 +15,7 @@
  window.bannerPhoto=(name,index)=>{
   const widths=name==='campus'?[720,1080,1440,1680,2022]:[720,1080,1402]
   if(navigator.connection?.saveData)widths.splice(2)
-  const version=name==='campus'?'?v=duo1':''
+  const version=name!=='horizon'?'?v=scene2':''
   const srcset=widths.map((w,i)=>'/media/'+name+(w===2022||w===1402?'':'-'+w)+'.webp'+version+' '+w+'w').join(', ')
   return `<div class="wall wall${index}"><img src="/media/${name}.webp${version}" srcset="${srcset}" sizes="(max-width: 540px) 800px, (max-width: 780px) 1000px, (max-width: 1240px) 1440px, 100vw" alt="" fetchpriority="high" decoding="async"></div>`
  }
