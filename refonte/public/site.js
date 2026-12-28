@@ -33,7 +33,7 @@ const routeNames={
 }
 const label=k=>t(...routeNames[k])
 const pages={
- ecole:['amis','Users'],enseignements:['bible','BookOpen'],louange:['louange','Music'],tv:['studio','MonitorPlay'],galerie:['amis','Images'],ressources:['bible','LibraryBig'],rencontres:['etude','CalendarDays'],contact:['amis','MapPin'],studio:['studio','Languages'],publications:['aube','Newspaper']
+ ecole:['classe','Users'],enseignements:['bible','BookOpen'],louange:['louange','Music'],tv:['tv','MonitorPlay'],galerie:['horizon','Images'],ressources:['bible','LibraryBig'],rencontres:['partage','CalendarDays'],contact:['aube','MapPin'],studio:['studio','Languages'],publications:['aube','Newspaper']
 }
 const siteName=()=>t('École Mondiale de la Parole de Dieu','Global School of the Word of God')
 const otherName=()=>t('Global School of the Word of God','École Mondiale de la Parole de Dieu')
@@ -49,36 +49,70 @@ const motionPreference=window.matchMedia?.('(prefers-reduced-motion: reduce)')
 let paused=!!motionPreference?.matches||!!navigator.connection?.saveData
 const playLabel=()=>paused?t('Faire défiler les images','Play slideshow'):t('Suspendre le défilement','Pause slideshow')
 let carousel,revealObserver
+const carouselDelay=10000
+let photoRequest=0,warmup
+function prepareScene(photo){
+ const img=photo.querySelector('img')
+ if(img.dataset.src){
+  img.srcset=img.dataset.srcset
+  img.src=img.dataset.src
+  delete img.dataset.src
+  delete img.dataset.srcset
+ }
+ return img
+}
 function armCarousel(){
  clearTimeout(carousel)
+ clearTimeout(warmup)
  const heroEl=$('#hero')
  if(!heroEl)return
  const ctl=heroEl.querySelector('.autoToggle')
- ctl.setAttribute('aria-label',playLabel());ctl.innerHTML=ico(paused?'Play':'Pause',17)
- heroEl.classList.toggle('halted',paused)
+ ctl.setAttribute('aria-label',playLabel());ctl.title=playLabel()
+ ctl.innerHTML=ico(paused?'Play':'Pause',17)
+ heroEl.classList.toggle('halted',paused||document.hidden)
  if(paused||document.hidden)return
+ const scenes=heroEl.querySelectorAll('.wall')
+ const next=(slide+1)%scenes.length
+ const visible=()=>heroEl.isConnected&&route==='accueil'&&!document.hidden&&!paused&&heroEl.getBoundingClientRect().bottom>50
+ if(!navigator.connection?.saveData){
+  warmup=setTimeout(()=>{if(visible())prepareScene(scenes[next])},carouselDelay/2)
+ }
  carousel=setTimeout(function advance(){
   if(!heroEl.isConnected||route!=='accueil'||document.hidden||paused)return
-  if(heroEl.matches(':focus-within')||heroEl.getBoundingClientRect().bottom<50||box.open||$('#nav.open')||$('#header [aria-expanded=true]')){
+  if(!visible()||heroEl.querySelector('.sceneChoice:focus-visible')||box.open||$('#nav.open')||$('#header [aria-expanded=true]')){
    carousel=setTimeout(advance,1200);return
   }
-  changeSlide((slide+1)%3)
- },14000)
+  changeSlide(next)
+ },carouselDelay)
 }
-function changeSlide(n,button){
+async function changeSlide(n){
  const heroEl=$('#hero')
  if(!heroEl)return
- const focus=button&&button.matches(':focus-visible')
- const oldPhoto=heroEl.querySelector('.wall')
- slide=n;heroEl.innerHTML=hero()
- if(oldPhoto&&!motionPreference?.matches){
-  oldPhoto.classList.add('leaving')
-  heroEl.append(oldPhoto)
-  setTimeout(()=>oldPhoto.remove(),880)
+ const scenes=heroEl.querySelectorAll('.wall')
+ const ticket=++photoRequest
+ if(!scenes[n]||n===slide){armCarousel();return}
+ clearTimeout(carousel);clearTimeout(warmup)
+ const img=prepareScene(scenes[n])
+ // Garder le plan actuel visible jusqu’au décodage du suivant, même en cas de clics rapides.
+ try{await img.decode()}catch{
+  if(!img.naturalWidth){
+   if(!heroEl.isConnected||ticket!==photoRequest)return
+   if(!img.dataset.fallback){
+    img.dataset.fallback='true'
+    img.removeAttribute('srcset')
+    img.src=heroEl.querySelectorAll('.sceneChoice img')[n].src
+    return changeSlide(n)
+   }
+   armCarousel();return
+  }
  }
+ if(!heroEl.isConnected||ticket!==photoRequest)return
+ slide=n
+ scenes.forEach((photo,i)=>photo.classList.toggle('visible',i===n))
+ heroEl.querySelectorAll('.sceneChoice').forEach((el,i)=>el.setAttribute('aria-pressed',String(i===n)))
  armCarousel()
- if(focus)heroEl.querySelector('.points button[aria-pressed=true]')?.focus({preventScroll:true})
 }
+
 function refreshMotion(){
  revealObserver?.disconnect()
  if(!navigator.connection?.saveData&&!motionPreference?.matches&&'IntersectionObserver' in window){
@@ -149,37 +183,47 @@ function openFounder(){
 }
 
 
+// L’identité et les liens de l’école restent fixes pendant le diaporama.
 const slides=()=>[
- ['campus',t('Apprendre · Comprendre · Transmettre','Learn · Understand · Share'),t('École Mondiale de la','Global School of the'),t('Parole de Dieu','Word of God'),t('Approfondir les Écritures, grandir dans la foi et partager la Parole de Dieu, depuis Yaoundé jusqu’aux nations.','Study the Scriptures, grow in faith and share the Word of God from Yaoundé to the nations.'),'ecole',t('Découvrir l’école','Discover the school'),'BookOpen'],
- ['cours',t('À Happi, Odza · Yaoundé','Happi, Odza · Yaoundé'),t('Étudier la Bible','Study the Bible'),t('ensemble','together'),t('Le jeudi et le vendredi, de 17 h à 18 h, retrouvons-nous au centre EMPD pour approfondir les Écritures.','Join us at the GSWG centre on Thursdays and Fridays from 5 to 6 pm for a closer look at Scripture.'),'contact',t('Préparer ma visite','Plan my visit'),'MapPin'],
- ['horizon',t('Bibliothèque biblique','Bible library'),t('La Parole au','The Word in'),t('quotidien','daily life'),t('Lire un passage, le comparer dans plusieurs langues et préparer ses questions pour la prochaine rencontre.','Read a passage, compare it across languages and prepare your questions for our next gathering.'),'ressources',t('Voir les ressources','Explore resources'),'LibraryBig']
+ ['parole',t('Apprendre · Comprendre · Transmettre','Learn · Understand · Share'),t('École Mondiale de la','Global School of the'),t('Parole de Dieu','Word of God'),t('Approfondir les Écritures, grandir dans la foi et partager la Parole de Dieu, depuis Yaoundé jusqu’aux nations.','Study the Scriptures, grow in faith and share the Word of God from Yaoundé to the nations.')],
+ ['classe',t('Étudier la Bible','Study the Bible')+' '+t('ensemble','together'),t('Le jeudi et le vendredi, de 17 h à 18 h, retrouvons-nous au centre EMPD pour approfondir les Écritures.','Join us at the GSWG centre on Thursdays and Fridays from 5 to 6 pm for a closer look at Scripture.')],
+ ['etude',label('enseignements'),founderName()],
+ ['horizon',t('Notre vision','Our vision'),t('De Happi, Odza, vers l’Afrique et toutes les nations.','From Happi, Odza, to Africa and all nations.')]
 ]
 function hero(){
- const [img,tag,l1,l2,desc,key,cta,ic]=slides()[slide]
- return `${window.bannerPhoto(img,slide)}
- <div class="wrap heroInner"><div class="heroCopy" aria-live="polite"><div class="eyebrow">${tag}</div>
+ const scenes=slides()
+ const [,tag,l1,l2,desc]=scenes[0]
+ const photos=scenes.map(([name],i)=>window.bannerPhoto(name,i,i===slide)).join('')
+ const choices=scenes.map(([name,title],i)=>{
+  const caption=i===0?t('La Bible et le monde','The Bible and the world'):title
+  return `<button type="button" class="sceneChoice" data-action="slide" data-id="${i}" aria-label="${i+1} / ${scenes.length} · ${esc(caption)}" title="${esc(caption)}" aria-pressed="${slide===i}"><img src="/media/${name}-240.webp" decoding="async" alt="" fetchpriority="low"></button>`
+ }).join('')
+ return `${photos}
+ <div class="wrap heroInner"><div class="heroCopy"><div class="eyebrow">${tag}</div>
  <h1>${l1} <br><em>${l2}</em></h1><p>${desc}</p>
- <div class="actions">${button(key,cta,ic,'gold')}${button('rencontres',t('Nos rencontres','Our gatherings'),'CalendarDays','outline')}</div></div>
- <div class="heroControls"><div class="points"><span aria-hidden="true">0${slide+1}</span>${slides().map((s,i)=>`<button data-action="slide" data-id="${i}" aria-label="${s[2]} ${s[3]}" aria-pressed="${slide===i}"></button>`).join('')}<span aria-hidden="true">03</span></div>
- <div class="pair"><button type="button" class="round autoToggle" data-action="motion" aria-label="${playLabel()}">${ico(paused?'Play':'Pause',17)}</button>${[-1,1].map(i=>`<button class="round" data-action="slide" data-id="${(slide+i+3)%3}" aria-label="${i===1?t('Image suivante','Next slide'):t('Image précédente','Previous slide')}">${ico(i===1?'ChevronRight':'ChevronLeft',22)}</button>`).join('')}</div></div></div>`
+ <div class="actions">${button('ecole',t('Découvrir l’école','Discover the school'),'BookOpen','gold')}${button('rencontres',t('Nos rencontres','Our gatherings'),'CalendarDays','outline')}</div></div>
+ <div class="heroControls" role="group" aria-label="${label('galerie')}">
+ <button type="button" class="round autoToggle" data-action="motion" aria-label="${playLabel()}">${ico(paused?'Play':'Pause',17)}</button>
+ ${choices}</div></div>`
 }
+
 function tile(k){
  const [cover,ic]=pages[k]
  const image=k==='enseignements'?'etude':cover
- return `<a class="tile" href="#${k}"><img src="media/${image}.webp?v=tenue1" srcset="media/${image}-420.webp?v=tenue1 420w, media/${image}.webp?v=tenue1 ${image==='etude'?1320:image==='louange'?764:801}w" sizes="(max-width:370px) 90vw, (max-width:1040px) 44vw, 22vw" alt="" decoding="async" loading="lazy"><span class="tileArrow">${ico('ChevronRight',20)}</span><div><span class="tileIcon">${ico(ic,23)}</span><h3>${k==='louange'?t('Louange & adoration','Praise & worship'):label(k)}</h3></div></a>`
+ return `<a class="tile" href="#${k}"><img src="media/${image}.webp?v=tenue1" srcset="media/${image}-420.webp?v=tenue1 420w, media/${image}.webp?v=tenue1 ${image==='etude'?1320:['louange','tv'].includes(image)?764:801}w" sizes="(max-width:370px) 90vw, (max-width:1040px) 44vw, 22vw" alt="" decoding="async" loading="lazy"><span class="tileArrow">${ico('ChevronRight',20)}</span><div><span class="tileIcon">${ico(ic,23)}</span><h3>${k==='louange'?t('Louange & adoration','Praise & worship'):label(k)}</h3></div></a>`
 }
 function home(){
  return `<section id="hero" class="hero" aria-label="${siteName()}">${hero()}</section>
  ${gatheringStrip()}
+ ${schoolVision()}
  <section class="wrap discover"><div class="sectionTitle"><h2>${t('Explorer l’EMPD','Explore GSWG')}</h2><span></span></div>
  <div class="tiles">${['enseignements','louange','tv','ressources'].map(tile).join('')}</div></section>
  <section class="wrap homeRead"><div class="readMark">${ico('AudioLines',29)}</div><div><h3>${t('Publications en plusieurs langues','Multilingual posts')}</h3><p>${t('Lisez les messages de l’école ou écoutez-les dans votre langue.','Read school messages or listen in your language.')}</p></div><div class="deskButtons">${button('publications',t('Voir les publications','View posts'),'BookOpen','light')}${button('studio',t('Traduction rapide','Quick translation'),'Languages','green')}</div></section>
- ${schoolVision()}
- <section class="soft"><div class="wrap split"><img class="feature" src="media/amis.webp?v=tenue1" srcset="media/amis-720.webp?v=tenue1 720w, media/amis-1080.webp?v=tenue1 1080w, media/amis.webp?v=tenue1 1536w" sizes="(max-width: 780px) 90vw, 44vw" alt="" loading="lazy"><div>
+ <section class="soft"><div class="wrap split"><img class="feature" src="media/partage.webp?v=tenue1" srcset="media/partage-720.webp?v=tenue1 720w, media/partage-1080.webp?v=tenue1 1080w, media/partage.webp?v=tenue1 1536w" sizes="(max-width: 780px) 90vw, 44vw" alt="${t('Étude en groupe','Group study')}" loading="lazy"><div>
  <div class="eyebrow">${t('La vie de l’école','School life')}</div>
  <h2>${t('Une école à Yaoundé, ouverte au monde','A school in Yaoundé, open to the world')}</h2>
  <p>${t('À Happi, dans le quartier d’Odza, nous nous retrouvons chaque semaine pour étudier la Bible. Chacun peut venir avec ses questions et prendre part aux échanges.','In Happi, in the Odza neighbourhood, we meet every week to study the Bible. Bring your questions and take part in the conversation.')}</p>
- ${button('ecole',t('Connaître notre mission','Our mission'),'BookOpen')}</div></div></section>
+ <div class="actions">${button('ecole',t('Connaître notre mission','Our mission'),'BookOpen')}<a href="#galerie">${ico('Images',18)}${label('galerie')}${ico('ChevronRight',17)}</a></div></div></div></section>
  <section class="community"><div class="wrap joinStrip">
  <div><div class="eyebrow">${t('Communauté EMPD','GSWG community')}</div>
  <h2>${t('Votre espace membre','Your member area')}</h2>
@@ -238,7 +282,10 @@ function upcoming(){
  return list
 }
 function pageHead(k,desc,title=label(k)){
- return `<section class="pageHead"><img src="media/${pages[k][0]}.webp?v=tenue1" alt=""><div class="wrap"><div class="crumb"><a href="#accueil">${label('accueil')}</a>${ico('ChevronRight',16)} ${label(k)}</div><h1>${title}</h1><p>${desc}</p></div></section>`
+ const cover=k==='enseignements'?'parole':pages[k][0]
+ const widths={classe:1938,partage:1536,parole:1942,horizon:1402}
+ const sources=widths[cover]?`srcset="media/${cover}-720.webp 720w, media/${cover}-1080.webp 1080w, media/${cover}.webp?v=tenue1 ${widths[cover]}w" sizes="(max-width:780px) 100vw, 68vw"`:''
+ return `<section class="pageHead" data-cover="${cover}"><img src="media/${cover}.webp?v=tenue1" ${sources} alt=""><div class="wrap"><div class="crumb"><a href="#accueil">${label('accueil')}</a>${ico('ChevronRight',16)} ${label(k)}</div><h1>${title}</h1><p>${desc}</p></div></section>`
 }
 function detail(items){return `<div class="details">${items.map(([k,p])=>`<details><summary>${k}${ico('Plus')}</summary><p>${p}</p></details>`).join('')}</div>`}
 function info(k){
@@ -291,14 +338,24 @@ function contact(){
  <button type="submit" class="btn green">${ico('MessageCircle')}${t('Ouvrir WhatsApp','Open WhatsApp')}</button><small>${t('Relisez et envoyez votre message dans WhatsApp.','Review and send your message in WhatsApp.')}</small></form></section>`
 }
 function pictures(){return [
- ['ecole',t('Lire ensemble','Reading together')],['etude',t('Étude en groupe','Group study')],['amis',t('La communauté','Community')],['louange',label('louange')],['bible',t('Les Écritures','Scripture')],['priere',t('Un temps de prière','A moment of prayer')]
+ ['parole',t('La Bible et le monde','The Bible and the world')],
+ ['classe',t('Étudier la Bible','Study the Bible')+' '+t('ensemble','together')],
+ ['etude',label('enseignements')],['ecole',t('Lire ensemble','Reading together')],['partage',t('Étude en groupe','Group study')],
+ ['priere',t('Un temps de prière','A moment of prayer')],['louange',label('louange')],['amis',t('La communauté','Community')],
+ ['bible',t('Les Écritures','Scripture')],['tv',label('tv')],['aube',t('Notre vision','Our vision')]
 ]}
 function gallery(){
- return pageHead('galerie',t('Des illustrations créées pour évoquer les temps forts de la vie de l’école. Elles ne représentent pas des événements réels de l’EMPD.','Illustrations created to evoke the life of the school. These are not photographs of actual GSWG events.'))+`<section class="wrap block gallery">${pictures().map(([key,name],i)=>`<button data-action="photo" data-id="${i}"><img src="media/${key}.webp?v=tenue1" alt=""><span>${name}</span></button>`).join('')}</section>`
+ const intro=t('Des illustrations créées pour évoquer les temps forts de la vie de l’école. Elles ne représentent pas des événements réels de l’EMPD.','Illustrations created to evoke the life of the school. These are not photographs of actual GSWG events.')
+ const cards=pictures().map(([key,name],i)=>{
+  const widths={parole:1942,classe:1938,partage:1536,etude:1320,amis:1536,ecole:1400}
+  const srcset=widths[key]?`srcset="media/${key}-720.webp 720w, media/${key}-1080.webp 1080w, media/${key}.webp?v=tenue1 ${widths[key]}w" sizes="(max-width: 600px) 92vw, (max-width: 980px) 49vw, ${i<2?'44vw':'30vw'}"`:''
+  return `<button type="button" data-action="photo" data-id="${i}" data-picture="${key}"><img src="media/${key}.webp?v=tenue1" ${srcset} alt="" decoding="async" loading="${i<2?'eager':'lazy'}"><span>${name}${ico('Maximize2',18)}</span></button>`
+ }).join('')
+ return pageHead('galerie',intro)+`<section class="wrap block gallery schoolAlbum">${cards}</section>`
 }
 function photo(i){
  const pics=pictures(),[key,name]=pics[i]
- modal(`<img src="media/${key}.webp?v=tenue1" alt="${name}"><div class="photofoot"><button data-action="photo" data-id="${(i+pics.length-1)%pics.length}" class="round" aria-label="${t('Précédente','Previous')}">${ico('ChevronLeft')}</button><b>${name}</b><button data-action="photo" class="round" aria-label="${t('Suivante','Next')}" data-id="${(i+1)%pics.length}">${ico('ChevronRight')}</button></div>`,'photo')
+ modal(`<img src="media/${key}.webp?v=tenue1" alt="${esc(name)}"><div class="photofoot"><button data-action="photo" data-id="${(i+pics.length-1)%pics.length}" class="round" aria-label="${t('Précédente','Previous')}">${ico('ChevronLeft')}</button><b>${name}</b><button data-action="photo" class="round" aria-label="${t('Suivante','Next')}" data-id="${(i+1)%pics.length}">${ico('ChevronRight')}</button></div>`,'photo schoolLightbox')
 }
 function about(){
  modal(`<h2>${t('À propos du site','About this website')}</h2>
@@ -370,8 +427,8 @@ document.addEventListener('click',e=>{
  }
  if(!act)return
  if(act==='lang'){window.explicitTranslation=route==='publications'&&id!=='auto';lang=window.schoolLocale.select(id);render(false)}
- if(act==='slide'){paused=true;changeSlide(+id,el)}
- if(act==='motion'){paused=!paused;el.blur();armCarousel()}
+ if(act==='slide'){paused=true;changeSlide(+id)}
+ if(act==='motion'){photoRequest++;paused=!paused;armCarousel()}
  if(act==='close')box.close()
  if(act==='portrait')openFounder()
  if(act==='photo')photo(+id)
@@ -391,11 +448,29 @@ document.addEventListener('keydown',e=>{
  if(e.key==='Escape')closeMenus()
  if(box.open&&box.classList.contains('photo')&&['ArrowRight','ArrowLeft'].includes(e.key))$$('.photofoot button')[e.key==='ArrowRight'?1:0].click()
 })
-let originX
-document.addEventListener('touchstart',e=>{originX=e.target.closest('#hero')?e.changedTouches[0].clientX:null},{passive:true})
-document.addEventListener('touchend',e=>{if(originX==null||!$('#hero'))return
- const dx=e.changedTouches[0].clientX-originX
- if(Math.abs(dx)>80)$$('#hero .pair [data-action=slide]')[dx>0?0:1].click();originX=null},{passive:true})
+let touchOrigin
+document.addEventListener('touchstart',e=>{
+ const point=e.touches[0]
+ touchOrigin=e.target.closest('#hero')&&e.touches.length===1?[point.clientX,point.clientY]:null
+},{passive:true})
+document.addEventListener('touchend',e=>{
+ if(!touchOrigin||!$('#hero'))return
+ const point=e.changedTouches[0],dx=point.clientX-touchOrigin[0],dy=point.clientY-touchOrigin[1]
+ touchOrigin=null
+ if(Math.abs(dx)>60&&Math.abs(dx)>1.6*Math.abs(dy)){
+  const count=$$('#hero .sceneChoice').length
+  paused=true
+  changeSlide((slide+(dx>0?-1:1)+count)%count)
+ }
+},{passive:true})
+document.addEventListener('keydown',e=>{
+ if(!e.target.closest('.heroControls')||!['ArrowRight','ArrowLeft'].includes(e.key))return
+ e.preventDefault()
+ const keys=$$('#hero .sceneChoice'),i=keys.indexOf(e.target)
+ const next=keys[((i<0?slide:i)+(e.key==='ArrowRight'?1:-1)+keys.length)%keys.length]
+ next.focus({preventScroll:true});next.click()
+})
+
 window.addEventListener('hashchange',()=>render())
 let mounted=false
 window.addEventListener('school:locale',({detail})=>{
