@@ -166,7 +166,7 @@ function hero(){
 function tile(k){
  const [cover,ic]=pages[k]
  const image=k==='enseignements'?'etude':cover
- return `<a class="tile" href="#${k}"><img src="media/${image}.webp?v=scene2" srcset="media/${image}-420.webp?v=scene2 420w, media/${image}.webp?v=scene2 ${image==='etude'?1320:image==='louange'?764:801}w" sizes="(max-width:370px) 90vw, (max-width:1040px) 44vw, 22vw" alt="" decoding="async" loading="lazy"><span class="tileArrow">${ico('ChevronRight',20)}</span><div><span class="tileIcon">${ico(ic,23)}</span><h3>${k==='louange'?t('Louange & adoration','Praise & worship'):label(k)}</h3></div></a>`
+ return `<a class="tile" href="#${k}"><img src="media/${image}.webp?v=tenue1" srcset="media/${image}-420.webp?v=tenue1 420w, media/${image}.webp?v=tenue1 ${image==='etude'?1320:image==='louange'?764:801}w" sizes="(max-width:370px) 90vw, (max-width:1040px) 44vw, 22vw" alt="" decoding="async" loading="lazy"><span class="tileArrow">${ico('ChevronRight',20)}</span><div><span class="tileIcon">${ico(ic,23)}</span><h3>${k==='louange'?t('Louange & adoration','Praise & worship'):label(k)}</h3></div></a>`
 }
 function home(){
  return `<section id="hero" class="hero" aria-label="${siteName()}">${hero()}</section>
@@ -175,7 +175,7 @@ function home(){
  <div class="tiles">${['enseignements','louange','tv','ressources'].map(tile).join('')}</div></section>
  <section class="wrap homeRead"><div class="readMark">${ico('AudioLines',29)}</div><div><h3>${t('Publications en plusieurs langues','Multilingual posts')}</h3><p>${t('Lisez les messages de l’école ou écoutez-les dans votre langue.','Read school messages or listen in your language.')}</p></div><div class="deskButtons">${button('publications',t('Voir les publications','View posts'),'BookOpen','light')}${button('studio',t('Traduction rapide','Quick translation'),'Languages','green')}</div></section>
  ${schoolVision()}
- <section class="soft"><div class="wrap split"><img class="feature" src="media/amis.webp?v=scene2" srcset="media/amis-720.webp?v=scene2 720w, media/amis-1080.webp?v=scene2 1080w, media/amis.webp?v=scene2 1536w" sizes="(max-width: 780px) 90vw, 44vw" alt="" loading="lazy"><div>
+ <section class="soft"><div class="wrap split"><img class="feature" src="media/amis.webp?v=tenue1" srcset="media/amis-720.webp?v=tenue1 720w, media/amis-1080.webp?v=tenue1 1080w, media/amis.webp?v=tenue1 1536w" sizes="(max-width: 780px) 90vw, 44vw" alt="" loading="lazy"><div>
  <div class="eyebrow">${t('La vie de l’école','School life')}</div>
  <h2>${t('Une école à Yaoundé, ouverte au monde','A school in Yaoundé, open to the world')}</h2>
  <p>${t('À Happi, dans le quartier d’Odza, nous nous retrouvons chaque semaine pour étudier la Bible. Chacun peut venir avec ses questions et prendre part aux échanges.','In Happi, in the Odza neighbourhood, we meet every week to study the Bible. Bring your questions and take part in the conversation.')}</p>
@@ -238,7 +238,7 @@ function upcoming(){
  return list
 }
 function pageHead(k,desc,title=label(k)){
- return `<section class="pageHead"><img src="media/${pages[k][0]}.webp?v=scene2" alt=""><div class="wrap"><div class="crumb"><a href="#accueil">${label('accueil')}</a>${ico('ChevronRight',16)} ${label(k)}</div><h1>${title}</h1><p>${desc}</p></div></section>`
+ return `<section class="pageHead"><img src="media/${pages[k][0]}.webp?v=tenue1" alt=""><div class="wrap"><div class="crumb"><a href="#accueil">${label('accueil')}</a>${ico('ChevronRight',16)} ${label(k)}</div><h1>${title}</h1><p>${desc}</p></div></section>`
 }
 function detail(items){return `<div class="details">${items.map(([k,p])=>`<details><summary>${k}${ico('Plus')}</summary><p>${p}</p></details>`).join('')}</div>`}
 function info(k){
@@ -252,7 +252,7 @@ function info(k){
  [t('Préparer ses questions','Prepare questions'),t('Notez un mot difficile et une idée à éclaircir. Apportez les références exactes pour les retrouver pendant la rencontre.','Write down a difficult word or an idea to clarify. Bring the references so you can find them during the gathering.')],
  [t('Poursuivre chez soi','Continue at home'),t('Reprenez vos notes après la rencontre. Choisissez une application concrète à essayer dans la semaine.','Review your notes after the gathering. Choose one practical step for the week ahead.')]])}
  <div class="actions">${button('rencontres',t('Nos rencontres','Our gatherings'),'CalendarDays')}${button(school?'contact':'ressources',school?t('Nous écrire','Contact us'):label('ressources'),'','light')}</div></div>
- ${school?founderCard():`<img loading="lazy" src="media/etude.webp?v=scene2" class="feature tall" alt="${founderName()}">`}</section>`
+ ${school?founderCard():`<img loading="lazy" src="media/etude.webp?v=tenue1" class="feature tall" alt="${founderName()}">`}</section>`
 }
 const services={
  tv:[['EMCI TV','https://emcitv.com/','Français'],['GOD TV','https://www.god.tv/','English'],['TBN','https://www.tbn.org/','English'],['Daystar','https://daystar.com/live','English']],
@@ -294,11 +294,11 @@ function pictures(){return [
  ['ecole',t('Lire ensemble','Reading together')],['etude',t('Étude en groupe','Group study')],['amis',t('La communauté','Community')],['louange',label('louange')],['bible',t('Les Écritures','Scripture')],['priere',t('Un temps de prière','A moment of prayer')]
 ]}
 function gallery(){
- return pageHead('galerie',t('Des illustrations créées pour évoquer les temps forts de la vie de l’école. Elles ne représentent pas des événements réels de l’EMPD.','Illustrations created to evoke the life of the school. These are not photographs of actual GSWG events.'))+`<section class="wrap block gallery">${pictures().map(([key,name],i)=>`<button data-action="photo" data-id="${i}"><img src="media/${key}.webp?v=scene2" alt=""><span>${name}</span></button>`).join('')}</section>`
+ return pageHead('galerie',t('Des illustrations créées pour évoquer les temps forts de la vie de l’école. Elles ne représentent pas des événements réels de l’EMPD.','Illustrations created to evoke the life of the school. These are not photographs of actual GSWG events.'))+`<section class="wrap block gallery">${pictures().map(([key,name],i)=>`<button data-action="photo" data-id="${i}"><img src="media/${key}.webp?v=tenue1" alt=""><span>${name}</span></button>`).join('')}</section>`
 }
 function photo(i){
  const pics=pictures(),[key,name]=pics[i]
- modal(`<img src="media/${key}.webp?v=scene2" alt="${name}"><div class="photofoot"><button data-action="photo" data-id="${(i+pics.length-1)%pics.length}" class="round" aria-label="${t('Précédente','Previous')}">${ico('ChevronLeft')}</button><b>${name}</b><button data-action="photo" class="round" aria-label="${t('Suivante','Next')}" data-id="${(i+1)%pics.length}">${ico('ChevronRight')}</button></div>`,'photo')
+ modal(`<img src="media/${key}.webp?v=tenue1" alt="${name}"><div class="photofoot"><button data-action="photo" data-id="${(i+pics.length-1)%pics.length}" class="round" aria-label="${t('Précédente','Previous')}">${ico('ChevronLeft')}</button><b>${name}</b><button data-action="photo" class="round" aria-label="${t('Suivante','Next')}" data-id="${(i+1)%pics.length}">${ico('ChevronRight')}</button></div>`,'photo')
 }
 function about(){
  modal(`<h2>${t('À propos du site','About this website')}</h2>
