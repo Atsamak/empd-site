@@ -17,4 +17,11 @@ export async function buildMedia(out){
   await Promise.all(widths.map(width=>image.clone().resize({width,withoutEnlargement:true})
    .webp({quality:name==='embleme'?96:90,smartSubsample:name==='embleme',effort:5}).toFile(resolve(media,name+'-'+width+'.webp'))))
  }
+ // Le duo original contient 1400 px de détails au lieu des 1168 px de la bannière.
+ // Pour les écrans denses, on ne redimensionne que le fond sur la gauche.
+ const source=resolve('refonte/public/media')
+ const duo=await sharp(resolve(source,'ecole.webp')).png().toBuffer()
+ await sharp(resolve(source,'campus.webp')).resize(2424,933,{fit:'fill'})
+  .composite([{input:duo,top:0,left:1024}])
+  .webp({quality:94,smartSubsample:true,effort:5}).toFile(resolve(media,'campus-2424.webp'))
 }
