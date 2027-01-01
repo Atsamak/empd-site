@@ -39,6 +39,8 @@ window.schoolSpeech=(()=>{
   const panel=area.querySelector('.speechPrefs')
   if(!panel)return
   const code=language(area),sys=system(code),opts=[['fast',t('Lecture rapide','Quick playback')],['auto',t('Douce · automatique','Soft · automatic')],...neural(code),...sys.map(v=>[sysKey(v),v.name])]
+  const compatible=!!sys.length||!!neural(code).length
+  panel.querySelector('.tryVoice').disabled=!compatible&&!langs[code]
   const chosen=opts.find(([key])=>key===pref(code))||opts[0]
   const select=panel.querySelector('.voiceSelect')
   select.replaceChildren(...opts.map(([value,label])=>new Option(label,value,false,value===chosen[0])))
@@ -142,7 +144,7 @@ window.schoolSpeech=(()=>{
    const sys=system(code)
    if(choice==='fast'&&sys.length||choice==='auto'&&sys.some(high)||choice.startsWith('browser:'))return
    const voice=choice==='fast'?fastModel(code):selected(code)
-   const text=preview?samples[code]:getResult(area)
+   const text=preview?(samples[code]||visitorLanguages[code]||code):getResult(area)
    if(!text||!voice)return
    const speed=rate(code)
    const parts=phrases(text,code).slice(0,3)
@@ -232,7 +234,10 @@ window.schoolSpeech=(()=>{
   if(readingTask?.area===area||readingTask?.voiceJob)abortRead()
   const button=area.querySelector(preview?'.tryVoice':'[data-quick=listen]')
   const run=playing={area,button,preview,abort:new AbortController(),speed:rate(code)}
-  const sentences=phrases(preview?samples[code]:text,code)
+  if(!langs[code]&&!system(code).length){
+   playing=null;info(area,t('Aucune voix compatible sur cet appareil.','No compatible voice on this device.'));return
+  }
+  const sentences=phrases(preview?(samples[code]||visitorLanguages[code]||code):text,code)
   const sys=system(code),choice=pref(code)
   const natural=neural(code)
   let model=natural.find(v=>v[0]===choice)?.[0]||natural[0]?.[0]

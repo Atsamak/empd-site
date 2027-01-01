@@ -1,0 +1,75 @@
+html.presenting{overflow:hidden}
+#ouverture{position:fixed;inset:0;margin:0;padding:0;border:0;border-radius:0;max-width:none;max-height:none;width:100%;height:100%;background:#20112f;color:white;overscroll-behavior:none;animation:none;transition:opacity .58s ease}
+#ouverture::backdrop{background:#1c112c;backdrop-filter:none;transition:opacity .58s ease}
+#ouverture.leaving,#ouverture.leaving::backdrop{opacity:0}
+html.presenting #hero *,html.presenting #hero:before{animation-play-state:paused}
+.filmStage{height:100%;isolation:isolate;position:relative;overflow:hidden;display:grid;grid-template-rows:auto minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr);padding:clamp(1rem,3.9vh,3.5rem) 5.2vw;background:radial-gradient(ellipse at 52% 38%,#ac6494 0%,transparent 65%),linear-gradient(143deg,#251442,#582655 68%,#322049)}
+.filmScenery,.filmScenery img,.filmHalo,.filmHalo:before{position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover}
+.filmScenery img{opacity:.76;animation:stillFrame 16s ease-out both,appearFrame 1.5s;transition:opacity 1.5s;object-position:70% center}
+.filmScenery img.out{opacity:0}
+#ouverture[data-frame="3"] .filmScenery img{object-position:50% 48%}
+.filmHalo{z-index:-1;background:linear-gradient(180deg,#180e2caf,transparent 28%,#180c31cb 80%,#160e29fa),radial-gradient(ellipse at 50% 42%,#8d497a75,#3c1b51cc 73%);transition:opacity 1.4s}
+#ouverture:is([data-frame="1"],[data-frame="3"]) .filmHalo{opacity:.77}
+.filmHalo:before{content:'';inset:-15%;width:130%;height:130%;background:repeating-conic-gradient(from 10deg at 50% 39%,transparent 0deg 8deg,#ffd69010 11deg,transparent 16deg);animation:glimmer 19s ease-in-out infinite alternate;transform-origin:50% 39%}
+.filmTop,.filmBase,.filmTop button,.filmBase button{display:flex;align-items:center;justify-content:space-between}
+.filmTop>span{font:600 clamp(.95rem,1.3vw,1.3rem) var(--serif);letter-spacing:.08em}
+.filmTop i{display:inline-block;width:.8em;height:.8em;vertical-align:baseline;margin:0 .38rem;background:#ffdc9f;clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%)}
+.filmTop button,.filmBase button{min-height:2.9rem;min-width:2.9rem;justify-content:center;font-size:.9rem;gap:.75rem;border-radius:5rem;border:1px solid #fff7;background:#2018314d;font-weight:650}
+.filmTop button{padding:.3rem 1.25rem}
+#ouverture button:is(:hover,:focus-visible){background:#fff;color:#381942}
+.filmBase{gap:clamp(.6rem,1.55vw,1.55rem);font:570 .83rem var(--sans);font-variant-numeric:tabular-nums;letter-spacing:.055em}
+.filmTime{width:auto;flex:1;height:3px;background:#fff4;overflow:hidden;border-radius:4px;mask-image:linear-gradient(to right,#000 calc(100% - 4px),transparent 0);mask-size:20% 100%}
+.filmTime div{height:100%;background:linear-gradient(90deg,#edafcf,#ffdb8d);transform:scaleX(0);transform-origin:left;transition:transform .1s linear}
+.filmCentre{display:grid;align-content:center;align-content:safe center;overflow:auto;scrollbar-width:thin;padding-block:1rem;justify-items:center;gap:clamp(2.1rem,6vh,5.6rem);text-align:center;min-width:0}
+.crest{width:clamp(6rem,min(31vh,43vw),21rem);position:relative;aspect-ratio:1;filter:drop-shadow(0 1rem 2.6rem #1a03297a);transition:transform 1.8s cubic-bezier(.22,.78,.22,1)}
+.crest img{width:100%;height:100%;object-fit:contain;animation:sealIn 1.8s cubic-bezier(.17,.72,.22,1) both}
+#ouverture:is([data-frame="1"],[data-frame="3"]) .crest{transform:scale(.76) translateY(10%)}
+.orbit,.orbit:before,.orbit:after{position:absolute;border-radius:50%}
+.orbit{inset:-7%;border:1px solid #ffdf9978;animation:orbit 36s linear infinite}
+.orbit:before{content:'';inset:-6%;border:1px dashed #fce3c83d}
+.orbit:after{content:'';width:2.8%;height:2.8%;top:-1.4%;left:48.6%;background:#fff7c9;box-shadow:0 0 .55rem .16rem #ffe6ad,0 0 2rem .5rem #ffa1cd}
+.filmCopy{max-width:min(100%,68rem);min-width:0;overflow-wrap:anywhere;text-shadow:0 2px 28px #190b2c85}
+.filmCopy span{display:flex;gap:1rem;align-items:center;justify-content:center;font:730 clamp(.62rem,.94vw,1rem)/1.6 var(--sans);text-transform:uppercase;letter-spacing:.18em;color:#ffdc9f}
+.filmCopy span:before,.filmCopy span:after{content:'';width:clamp(1rem,3vw,3rem);height:1px;background:currentColor}
+#ouverture h2{display:grid;margin:clamp(.7rem,1.65vh,1.5rem) auto;padding:0;color:white;font:540 clamp(2rem,min(5.15vw,7.6vh),6.25rem)/1.09 var(--serif);letter-spacing:-.036em;text-wrap:balance}
+#ouverture h2 b{font-weight:inherit}
+#ouverture em{font-weight:480;color:#ffd4e9}
+#ouverture p{margin:0;color:#fcf0f6;font-size:clamp(.88rem,1.22vw,1.3rem);text-wrap:balance;letter-spacing:.018em;line-height:1.5}
+#ouverture.still *,#ouverture.still .filmHalo:before{animation-play-state:paused}
+#ouverture.still .filmTime div{transition:none}
+@keyframes stillFrame{from{transform:scale(1.02)}to{transform:scale(1.11)}}
+@keyframes appearFrame{from{opacity:0}to{opacity:.76}}
+@keyframes glimmer{to{transform:rotate(29deg);opacity:.4}}
+@keyframes sealIn{from{opacity:.2;transform:scale(.77)}to{opacity:1;transform:none}}
+@keyframes orbit{to{transform:rotate(360deg)}}
+@media(max-height:560px) and (min-aspect-ratio:6/5){
+ .filmStage{padding-block:2vh}
+ .filmCentre{grid-template-columns:auto 1fr;align-items:center;gap:5vw;padding-inline:6vw}
+ .crest{width:min(32vh,23vw)}
+ #ouverture h2{font-size:min(6.7vh,4.2vw)}
+ .filmCopy span,#ouverture p{font-size:clamp(.6rem,2.4vh,.82rem)}
+ .filmTop button,.filmBase button{min-height:2.35rem;min-width:2.35rem}
+}
+@media(max-width:570px) and (max-aspect-ratio:6/5){
+ .filmTop button{padding-inline:.87rem;gap:.36rem}
+ .filmCopy span{gap:.5rem;letter-spacing:.12em}
+ #ouverture h2{font-size:clamp(1.8rem,8vw,3rem)}
+ .filmTop span{letter-spacing:.03em}
+}
+@media(max-height:680px) and (max-aspect-ratio:6/5){
+ .filmStage{padding-block:.75rem}
+ .filmCentre{gap:clamp(1.1rem,4vh,2rem)}
+ .crest{width:min(25vh,37vw)}
+ #ouverture h2{font-size:clamp(1.4rem,min(7.3vw,5.9vh),2.45rem)}
+}
+@media(max-height:380px){
+ .filmCentre{padding-block:.2rem}
+ #ouverture h2{margin-block:.36rem}
+}
+@media(max-width:360px){
+ .filmTop>span{font-size:.8rem}
+ .filmTop button{font-size:.8rem;padding-inline:.6rem}
+}
+@media(prefers-reduced-motion:reduce){
+ #ouverture,#ouverture::backdrop,#ouverture *,.filmHalo:before{animation:none!important;transition:none!important}
+}

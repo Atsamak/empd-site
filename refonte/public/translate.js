@@ -90,7 +90,7 @@ async function onlineText(inputs,from,to,signal,report){
   if(Number(data.responseStatus)!==200||data.quotaFinished||!data.responseData?.translatedText?.trim())throw Error('service')
   const result=data.responseData.translatedText.trim().replace(/&(#39|apos|quot|amp|lt|gt);/g,(_,id)=>({'#39':"'",apos:"'",quot:'"',amp:'&',lt:'<',gt:'>'})[id])
    .replace(/<\/?(?:g|x|ph|bpt|ept|it|mrk|bx|ex)\b[^>]{0,250}>/gi,'').trim()
-  if(!result||/^MYMEMORY WARNING/i.test(result))throw Error('service')
+  if(!result||/^(?:MYMEMORY WARNING|INVALID (?:SOURCE|TARGET|LANGUAGE)|UNSUPPORTED LANGUAGE)|IS NOT SUPPORTED|PLEASE (?:SELECT|USE) (?:A |TWO )?(?:VALID |DIFFERENT )?LANGUAGE/i.test(result))throw Error('service')
   const lines=entries.length===1?[result.replace(/\s*\n\s*/g,' ')]:result.split(/\n/).map(s=>s.trim()).filter(Boolean)
   // A service can merge or split lines. Never display an answer under the wrong cue.
   if(lines.length!==entries.length){

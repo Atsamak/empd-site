@@ -136,7 +136,7 @@ function siteSearch(){
  }).catch(()=>{pending=false;failed=true;draw()})
 }
 document.addEventListener('keydown',e=>{
- if(!box.open&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();closeMenus();siteSearch()}
+ if(!document.querySelector('dialog[open]')&&(e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();closeMenus();siteSearch()}
 })
 
 let updates=[],latestReady=false,fetchingNews=false,unavailable=false

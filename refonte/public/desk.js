@@ -100,7 +100,7 @@ const translationDesk=(()=>{
   clearSound();revoke()
   if(quick.siteLang!==lang){quick.to=null;quick.result='';finished=false}
   quick.siteLang=lang
-  const dest=quick.to||(lang===quick.from?(lang==='fr'?'en':'fr'):lang)
+  const dest=quick.to||(!availableText(lang)||lang===quick.from?(quick.from==='fr'?'en':'fr'):lang)
   main.innerHTML=`<section class="readerTop studioHero"><div class="wrap">
   <div class="eyebrow">${t('Studio de traduction','Translation studio')}</div>
   <h1>${t('Traduction rapide','Quick translation')}</h1>

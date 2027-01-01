@@ -1,6 +1,7 @@
 'use strict'
 const visitorLanguages=window.schoolLocale.languages
-const chooseLang=(selected,all=false)=>options(all?{...visitorLanguages,it:'Italiano',ar:'العربية',sw:'Kiswahili'}:visitorLanguages,selected)
+const availableText=code=>!lexicon.catalogue[code]||lexicon.automatic.has(code)
+const chooseLang=(selected,all=false)=>options(Object.fromEntries(Object.entries(all?{...visitorLanguages,it:'Italiano'}:visitorLanguages).filter(([k])=>availableText(k))),selected)
 let readingTask=null,readingVoice=0,readerGeneration=0,earlier=[],openIndex=-1,quickFile=null,postOffset=0
 let quick={text:'',from:'fr',to:null}
 const quickButton=(act,txt,ic='',type='light')=>`<button type="button" class="btn ${type}" data-quick="${act}">${ic?ico(ic,17):''}${txt}</button>`
@@ -99,7 +100,7 @@ async function loadPosts(version){
    const remaining=[]
    for(let i=last;i<earlier.length;i++){
     const row=$('[data-post="'+i+'"]'),fixed=window.publishedText(earlier[i],lang)
-    if(lang===schoolMedia.origin(earlier[i]))continue
+    if(!availableText(lang)||lang===schoolMedia.origin(earlier[i]))continue
     if(fixed)showResult(row,fixed,lang)
     else remaining.push(row)
    }
@@ -127,7 +128,7 @@ function postCard(p,i){
   videoMarkup(p)||(src&&type!=='image'?ext(src,type==='pdf'?t('Ouvrir le PDF','Open PDF'):esc(p.attachment_name||t('Document','Document')),'btn light','FileText'):'')
  return `<article class="postCard" data-post="${i}" data-reader>
  <div class="postMeta"><div class="postTag">${ico(M.icons[type]||'FileText',18)}${M.label(type)} · <a href="#${section}">${M.section(section)}</a> · ${source.toUpperCase()}</div><span>${dateName(new Date(p.published_at||p.created_at))}</span>
- <label class="targetLabel">${ico('Languages',18)}${t('Traduire en','Translate to')}<select aria-label="${t('Traduire en','Translate to')}" class="readerLang">${chooseLang(source===lang?(lang==='fr'?'en':'fr'):lang)}</select></label></div>
+ <label class="targetLabel">${ico('Languages',18)}${t('Traduire en','Translate to')}<select aria-label="${t('Traduire en','Translate to')}" class="readerLang">${chooseLang(source===lang||!availableText(lang)?(source==='fr'?'en':'fr'):lang)}</select></label></div>
  <h2 dir="auto" class="postTitle">${esc(p.title)}</h2>
  ${photo?`<a href="${esc(photo)}" target="_blank" rel="noopener noreferrer"><img loading="lazy" alt="${esc(p.title)}" src="${esc(photo)}"></a>`:''}
  <p class="postCopy" lang="${source}" dir="auto">${esc(postBody(p))}</p>
@@ -330,6 +331,7 @@ async function perform(area,action,automatic=false){
  const to=area.querySelector('.readerLang').value
  const from=sourceCode(area)
  const state=p?null:translationDesk.source()
+ if(action==='translate'&&!availableText(from)){note(area,t('La traduction automatique de cette langue est indisponible.','Automatic translation is unavailable for this language.'));return}
  if(!p&&action==='translate'&&state.type!=='text'&&!state.file){$('#quickFile').click();return}
  if(!p&&action==='translate'&&state.file&&!state.edited)action='extract'
  if(p&&action==='translate'&&!automatic&&!p.body?.trim()&&['image','pdf','audio','video'].includes(schoolMedia.type(p)))action='extract'
@@ -349,6 +351,7 @@ async function perform(area,action,automatic=false){
    if(!text)throw Error('empty')
    const target=area.querySelector('.resultWrap')?.hidden?sourceCode(area):area.querySelector('.result').lang||to
    const voice=schoolSpeech.selected(target)
+   if(!voice){note(area,t('Export vocal indisponible pour cette langue.','Voice export unavailable for this language.'));return}
    const lines=schoolSpeech.phrases(text,target),pieces=[]
    task.speed=schoolSpeech.rate(target)
    let position=0
@@ -438,7 +441,7 @@ document.addEventListener('click',async e=>{
  if(key==='text')download('EMPD-'+code+'.txt',text)
  if(key==='listen'){
   const btn=area.querySelector('.readerLang')
-  if(area.querySelector('.resultWrap')?.hidden && lang!==sourceCode(area) && btn.value!==sourceCode(area) && !area.dataset.chosen){
+  if(area.querySelector('.resultWrap')?.hidden && availableText(lang) && lang!==sourceCode(area) && btn.value!==sourceCode(area) && !area.dataset.chosen){
    await perform(area,'translate')
    if(!area.isConnected||area.querySelector('.resultWrap').hidden)return
    return readAloud(area,getResult(area),area.querySelector('.result').lang)

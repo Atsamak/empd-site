@@ -1,29 +1,37 @@
 'use strict'
 window.schoolLocale=(()=>{
- const languages={fr:'Français',en:'English',de:'Deutsch',es:'Español',tr:'Türkçe',zh:'中文',pt:'Português',ru:'Русский'}
+ const X=window.lexicon,languages=X.languages
+ function direction(code){
+  document.documentElement.lang=code
+  document.documentElement.dir=code==='ar'||code==='ary'||code==='arz'?'rtl':'ltr'
+  document.documentElement.toggleAttribute('data-af',!!X.catalogue[code])
+ }
  const legal=x=>Object.hasOwn(languages,x)
  const browser=(navigator.languages||[navigator.language]).map(v=>v?.split('-')[0]).find(legal)||'fr'
  const read=()=>{try{return localStorage.getItem('empd-langue')}catch{return null}}
- const chosen=read()
+ let chosen=read()
+ let waiting=!legal(chosen)&&Object.hasOwn(X.catalogue,chosen)?chosen:null
  let locale=legal(chosen)?chosen:browser
- let automatic=!legal(chosen)
+ let automatic=!legal(chosen)&&!waiting
+ direction(locale)
  let region=browser,located=null
  let choose=code=>{
+  waiting=null
   automatic=code==='auto'
-  locale=automatic?(located||region):legal(code)?code:'fr'
+  locale=automatic?(X.catalogue[browser]?browser:located||region):legal(code)?code:'fr'
   try{if(automatic)localStorage.removeItem('empd-langue');else localStorage.setItem('empd-langue',locale)}catch{}
-  document.documentElement.lang=locale
+  direction(locale)
   return locale
  }
  function detect(code){
   if(!automatic||!legal(code))return
   const changed=code!==locale
   locale=code
-  document.documentElement.lang=code
+  direction(code)
   if(changed)window.dispatchEvent(new CustomEvent('school:locale',{detail:code}))
  }
  function position(code,requested=false){
-  if(!legal(code)||!automatic&&!requested)return
+  if(!legal(code)||!automatic&&!requested||!requested&&X.catalogue[browser])return
   if(requested){
    automatic=true
    try{localStorage.removeItem('empd-langue')}catch{}
@@ -37,7 +45,7 @@ window.schoolLocale=(()=>{
    const info=await res.json()
    if(legal(info.language))region=info.language
   }catch{}
-  if(!located)detect(region)
+  if(!located&&!X.catalogue[browser])detect(region)
   return locale
  }
  const ready=automatic?byNetwork():Promise.resolve(locale)
@@ -45,6 +53,10 @@ window.schoolLocale=(()=>{
   if(value==='auto'){located=null;choose('auto');byNetwork();window.locateVisitor?.(false,true);return locale}
   return choose(value)
  }
+ window.addEventListener('school:packs',()=>{
+  if(waiting&&legal(waiting)&&read()===waiting)choose(waiting)
+  window.dispatchEvent(new CustomEvent('school:locale',{detail:locale}))
+ })
  const table={}
  const add=(rows)=>{
   for(const row of rows.trim().split('\n')){
@@ -52,11 +64,17 @@ window.schoolLocale=(()=>{
    if(key&&pt)table[key]={es,de,tr,zh,pt,ru}
   }
  }
- function translate(fr,en,code=locale){return code==='fr'?fr:table[en]?.[code]||en}
- return {addRussian:rows=>Object.entries(rows).forEach(([k,v])=>{(table[k]??={}).ru=v}),languages,ready,translate,select,position,add,get active(){return locale},get auto(){return automatic}}
+ function translate(fr,en,code=locale){
+  if(code==='fr')return fr
+  if(X.catalogue[code])return X.lookup(fr,en,code)
+  return table[en]?.[code]||en
+ }
+ return {get waiting(){return waiting},addRussian:rows=>Object.entries(rows).forEach(([k,v])=>{(table[k]??={}).ru=v}),languages,ready,translate,select,position,add,get active(){return locale},get auto(){return automatic}}
 })()
 
-window.schoolLocale.add(`Our school|La escuela|Unsere Schule|Okulumuz|学校简介|A escola
+window.schoolLocale.add(`Global School of the|Escuela Mundial de la|Weltschule für das|Dünya|世界学校|Escola Mundial da|Всемирная школа
+Word of God|Palabra de Dios|Wort Gottes|Tanrı Sözü Okulu|上帝的话语|Palavra de Deus|Слова Божьего
+Our school|La escuela|Unsere Schule|Okulumuz|学校简介|A escola
 Teaching|Enseñanzas|Bibelstudium|Öğretiler|圣经教导|Ensinos
 Media|Medios|Medien|Medya|媒体|Mídia
 Praise and worship|Alabanza y adoración|Lobpreis und Anbetung|Övgü ve ibadet|赞美与敬拜|Louvor e adoração

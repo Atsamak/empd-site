@@ -1,5 +1,6 @@
 import {supabase as db} from '../supabaseClient.js'
 import './activite.js'
+window.lexicon?.connect(db)
 
 const columns='id,title,body,category,attachment_url,attachment_name,attachment_mime_type,image_url,published_at,created_at,updated_at'
 function published(table,select){

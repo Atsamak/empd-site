@@ -79,8 +79,9 @@
   started=true
   locate(false)
  }
- window.addEventListener('click',e=>{if(e.target.closest('[data-action=lang]'))stop()},true)
+ window.addEventListener('click',e=>{if(e.target.closest('[data-action=lang],.langItem,.langFoot button,.langToggle'))stop()},true)
  window.addEventListener('change',e=>{if(e.target.id==='toggleLanguage')stop()},true)
  // On the pin editor, the dedicated button requests a single high-accuracy reading.
- if(location.hash!=='#localisation')window.askRegion()
+ if(document.querySelector('#ouverture'))window.addEventListener('gswg:enter',window.askRegion,{once:true})
+ else if(location.hash!=='#localisation')window.askRegion()
 })()

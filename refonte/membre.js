@@ -4,6 +4,7 @@ import {supabase as client,supabaseConfigured} from '../supabaseClient.js'
 import './activite.js'
 import {mountAdmin} from './admin.js'
 const locale=window.schoolLocale
+window.lexicon?.connect(client)
 const el=s=>document.querySelector(s)
 const root=el('#member-root')
 let lang=locale.active
@@ -27,7 +28,7 @@ const labels=()=>({
 function localize(){
  document.documentElement.lang=lang
  document.title=T('Espace membre','Member area')+' · EMPD / GSWG'
- el('#toggleLanguage').innerHTML=Object.entries(locale.languages).map(([k,v])=>`<option value="${k}" ${k===lang?'selected':''}>${v}</option>`).join('')+'<option value="auto">'+T('Automatique','Automatic')+'</option><option value="position">'+T('Ma position','My location')+'</option>'
+ el('#toggleLanguage').textContent=lang.toUpperCase()
  el('#toggleLanguage').setAttribute('aria-label',T('Langue du site','Site language'))
  el('.backHome').textContent=T('Accueil','Home')
  el('#intro').textContent=T('Communauté EMPD','GSWG community')
@@ -45,13 +46,10 @@ function changeLocale(code){
  retainForm()
  form(active)
 }
-el('#toggleLanguage').onchange=e=>{
- if(e.target.value==='position'){e.target.value=lang;window.locateVisitor(true);return}
- changeLocale(locale.select(e.target.value))
-}
+el('#toggleLanguage').onclick=e=>window.openSchoolLanguages(e.currentTarget,code=>changeLocale(locale.select(code)))
 let booted=false
 window.addEventListener('school:locale',({detail})=>{
- if(!booted||lang===detail)return
+ if(!booted||lang===detail&&!window.lexicon.approved[lang])return
  // Never recreate an active form when a delayed permission response arrives.
  if(el('dialog[open]')||recovery||el('form:focus-within')||[...root.querySelectorAll('input')].some(f=>f.value!==f.defaultValue)){
   lang=detail

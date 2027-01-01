@@ -69,8 +69,9 @@ function armCarousel(){
  const ctl=heroEl.querySelector('.autoToggle')
  ctl.setAttribute('aria-label',playLabel());ctl.title=playLabel()
  ctl.innerHTML=ico(paused?'Play':'Pause',17)
- heroEl.classList.toggle('halted',paused||document.hidden)
- if(paused||document.hidden)return
+ const halted=paused||document.hidden||!!document.getElementById('ouverture')
+ heroEl.classList.toggle('halted',halted)
+ if(halted)return
  const scenes=heroEl.querySelectorAll('.wall')
  const next=(slide+1)%scenes.length
  const visible=()=>heroEl.isConnected&&route==='accueil'&&!document.hidden&&!paused&&heroEl.getBoundingClientRect().bottom>50
@@ -148,8 +149,7 @@ function head(){
  </nav>
  <div class="utilities">
  ${tools}
- <div class="group language"><button type="button" aria-label="${t('Langue du site','Site language')}" class="dropbtn" data-action="menu" aria-expanded="false">${ico('Globe',18)} ${lang.toUpperCase()}${ico('ChevronDown',14)}</button><div class="drop" hidden>
- ${Object.entries(window.schoolLocale.languages).map(([id,name])=>`<button data-action="lang" lang="${id}" data-id="${id}">${name}${id===lang?ico('Check',17):''}</button>`).join('')}<button class="geoMode" data-action="lang" data-id="auto">${t('Automatique','Automatic')}${window.schoolLocale.auto?ico('Check',17):''}</button><button data-action="geo">${t('Ma position','My location')}${ico('MapPin',16)}</button></div></div>
+ <div class="language"><button type="button" aria-label="${t('Langue du site','Site language')} · ${window.schoolLocale.languages[lang]}" class="dropbtn langToggle" data-action="languages" aria-haspopup="dialog">${ico('Globe',18)} ${lang.toUpperCase()}${ico('ChevronDown',14)}</button></div>
  ${memberLink()}
  <button class="mobileOnly round burger" data-action="mobile" aria-expanded="false" aria-controls="nav" aria-label="Menu">${ico('Menu',25)}</button></div></div>`
  $('#footer').innerHTML=footerContent()
@@ -160,30 +160,43 @@ function footerContent(){
   whatsapp:['WhatsApp',whLink(),'M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z'],
   facebook:['Facebook',fb,'M9.101 23.691v-7.98H6.627v-3.667h2.474v-1.58c0-4.085 1.848-5.978 5.858-5.978.401 0 .955.042 1.468.103a8.68 8.68 0 0 1 1.141.195v3.325a8.623 8.623 0 0 0-.653-.036 26.805 26.805 0 0 0-.733-.009c-.707 0-1.259.096-1.675.309a1.686 1.686 0 0 0-.679.622c-.258.42-.374.995-.374 1.752v1.297h3.919l-.386 2.103-.287 1.564h-3.246v8.245C19.396 23.238 24 18.179 24 12.044c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.628 3.874 10.35 9.101 11.647Z']
  }
- const schoolIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" aria-hidden="true"><path d="M2 8 12 2l10 6H2Zm3 3v7m5-7v7m4-7v7m5-7v7M2 21h20"/></svg>'
- const tvIcon='<img src="/media/embleme-96.webp?v=enfr2" width="32" height="32" alt=""><b aria-hidden="true">TV</b>'
- const marks={ecole:schoolIcon,rencontres:ico('CalendarDays'),publications:ico('Newspaper'),contact:ico('MessagesSquare'),enseignements:ico('BookOpenText'),tv:tvIcon,louange:ico('Music'),galerie:ico('Images'),member:personIcon,ressources:ico('LibraryBig'),studio:ico('Languages')}
+ // Custom two-tone marks on a common 24-unit grid.
+ const symbols={
+  ecole:['M2 9 12 3l10 6v1H2Z','M3 10h18M5 10v9m4.5-9v9m5-9v9m4.5-9v9M2 21h20M12 7h.1'],
+  rencontres:['M3 9h18v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z','M7 2v5m10-5v5M5 4.5h14a2 2 0 0 1 2 2V9H3V6.5a2 2 0 0 1 2-2ZM9 15l2.1 2.2L16 12'],
+  publications:['M4 3h13v18H5a1 1 0 0 1-1-1Z','M17 8h4v11a2 2 0 0 1-2 2h-2M7.5 7h6m-6 4h6m-6 4h3'],
+  contact:['M3 5Q3 3 5 3h11q2 0 2 2v7q0 2-2 2H9l-5 4v-4q-1 0-1-2Z','M7 7h7m-7 3h4m10-1v8a1 1 0 0 1-1 1h-1v3l-5-3h-3'],
+  enseignements:['M12 6Q8 3 2 4v15q6-1 10 2Z','M12 6q4-3 10-2v15q-6-1-10 2M5 9l4 .7M5 13l4 .7m6-4 4-.7m-4 4.7 4-.7'],
+  tv:['M10 7.5v8l6-4Z','M5 4h14a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3Zm4 18h6'],
+  louange:['M8.5 5 21 2v4L8.5 9Z','M8.5 9v8.5a3.4 2.8 0 1 1-3.4-2.8h3.4M21 6v9a3.4 2.8 0 1 1-3.4-2.8H21'],
+  galerie:['M2.5 17 8 11l4 4 2.8-3 6.7 6.5V20H3Z','M2.5 17V5a2 2 0 0 1 2-2h15a2 2 0 0 1 2 2v13.5M16 8a1.5 1.5 0 1 1-3 0 1.5 1.5 0 1 1 3 0'],
+  member:['M16.3 7a4.3 4.3 0 1 1-8.6 0 4.3 4.3 0 1 1 8.6 0','M3.5 21v-1.3A5.7 5.7 0 0 1 9.2 14h5.6a5.7 5.7 0 0 1 5.7 5.7V21Z'],
+  ressources:['M3 4h5v17H3Z','M8 6h5v15H8m5-15 4.8-1.4L22 19.5 17.2 21ZM3 8h5m0 9h5'],
+  studio:['M2 5h13V2H2Z','M4 8c1.8 3.1 4 5.1 7.3 6.6M12 6c-1.3 4.2-4.6 8-9 10.5M12 21l4.9-12 5 12M14 17h6']
+ }
  function shortcut(key){
   const brand=social[key]
   const name=esc(brand?brand[0]:key==='member'?memberLabel():label(key))
   const url=brand?brand[1]:key==='member'?'/connexion.html':'#'+key
-  const mark=brand?`<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="${brand[2]}"/></svg>`:marks[key]
-  return `<a href="${esc(url)}" class="footIcon fi-${key}" aria-label="${name}"${brand?' target="_blank" rel="noopener noreferrer"':''}${route===key?' aria-current="page"':''}>${mark}<span class="footHint" aria-hidden="true">${name}</span></a>`
+  const mark=brand?`<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="${brand[2]}"/></svg>`:
+    `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.7"><path fill="currentColor" fill-opacity=".21" d="${symbols[key][0]}"/><path d="${symbols[key][1]}"/></svg>`
+  return `<a href="${esc(url)}" class="footIcon fi-${key}"${brand?' target="_blank" rel="noopener noreferrer"':''}${route===key?' aria-current="page"':''}>${mark}<span>${name}</span></a>`
  }
- const family=(title,keys)=>`<div class="footFamily" role="group" aria-label="${esc(title)}"><strong>${title}</strong><div class="footIcons">${keys.map(shortcut).join('')}</div></div>`
+ const family=(title,keys)=>`<div class="footFamily" role="group" aria-label="${esc(title)}"><strong>${esc(title)}</strong><div class="footIcons">${keys.map(shortcut).join('')}</div></div>`
  return `<div class="wrap">
   <div class="footrow">
-   <div class="footBrand">${logo()}<div class="footSocial">
-    ${shortcut('whatsapp')}${shortcut('facebook')}<a class="domain" href="https://www.wswg.cm/">wswg.cm</a>
-   </div></div>
+   <div class="footBrand">${logo()}
+   <div class="footSocial">${shortcut('whatsapp')}${shortcut('facebook')}</div></div>
    ${family(t('L’école','School'),['ecole','rencontres','publications','contact'])}
    ${family(t('Découvrir','Explore'),['enseignements','tv','louange','galerie'])}
    ${family(label('ressources'),['member','ressources','studio'])}
   </div>
-  <div class="bottomline"><span>© ${new Date().getFullYear()} EMPD · GSWG</span><button data-action="about">${t('Mentions et confidentialité','Information and privacy')}</button></div>
+  <div class="bottomline"><span>© ${new Date().getFullYear()} EMPD · GSWG</span><a class="domain" href="https://www.wswg.cm/">wswg.cm</a><button data-action="about">${t('Mentions et confidentialité','Information and privacy')}</button></div>
  </div>`
 }
 window.schoolLocale.add(`
+From Yaoundé|Desde Yaundé|Von Yaoundé|Yaoundé’den|从雅温得|De Yaoundé|Из Яунде
+to all nations|a todas las naciones|zu allen Völkern|tüm uluslara|到万国|a todas as nações|ко всем народам
 Founder of GSWG|Fundador de la GSWG|Gründer der GSWG|GSWG’nin kurucusu|GSWG 创办人|Fundador da GSWG|Основатель GSWG
 Enlarge the portrait|Ampliar el retrato|Porträt vergrößern|Portreyi büyüt|放大肖像|Ampliar o retrato|Увеличить портрет
 `)
@@ -209,7 +222,7 @@ function openFounder(){
 
 // L’identité et les liens de l’école restent fixes pendant le diaporama.
 const slides=()=>[
- ['parole',t('Apprendre · Comprendre · Transmettre','Learn · Understand · Share'),t('École Mondiale de la','Global School of the'),t('Parole de Dieu','Word of God'),t('Approfondir les Écritures, grandir dans la foi et partager la Parole de Dieu, depuis Yaoundé jusqu’aux nations.','Study the Scriptures, grow in faith and share the Word of God from Yaoundé to the nations.')],
+ ['parole',(lexicon.terms[lang]&&lexicon.terms[lang][8]?t('Parole de Dieu','Word of God'):t('Apprendre · Comprendre · Transmettre','Learn · Understand · Share')),...lexicon.heading(lang,t),t('Approfondir les Écritures, grandir dans la foi et partager la Parole de Dieu, depuis Yaoundé jusqu’aux nations.','Study the Scriptures, grow in faith and share the Word of God from Yaoundé to the nations.')],
  ['classe',t('Étudier la Bible','Study the Bible')+' '+t('ensemble','together'),t('Le jeudi et le vendredi, de 17 h à 18 h, retrouvons-nous au centre EMPD pour approfondir les Écritures.','Join us at the GSWG centre on Thursdays and Fridays from 5 to 6 pm for a closer look at Scripture.')],
  ['etude',label('enseignements'),founderName()],
  ['horizon',t('Notre vision','Our vision'),t('De Happi, Odza, vers l’Afrique et toutes les nations.','From Happi, Odza, to Africa and all nations.')]
@@ -265,12 +278,13 @@ function nextMeeting(now=new Date()){
   if(now<end)return {start,end,active:now>=start}
  }
 }
-const dateName=(date,full=true)=>new Intl.DateTimeFormat(lang,{weekday:'long',day:'numeric',month:'long',...(full?{year:'numeric'}:{}),timeZone:'Africa/Douala'}).format(date)
+const dateLocale=()=>Intl.DateTimeFormat.supportedLocalesOf([lang])[0]||'fr'
+const dateName=(date,full=true)=>new Intl.DateTimeFormat(dateLocale(),{weekday:'long',day:'numeric',month:'long',...(full?{year:'numeric'}:{}),timeZone:'Africa/Douala'}).format(date)
 const hours=()=>t('17 h – 18 h','5 pm – 6 pm')
 function localHours(m){
- const local=new Intl.DateTimeFormat(lang,{hour:'2-digit',minute:'2-digit',hourCycle:'h23'})
- const day=new Intl.DateTimeFormat(lang,{weekday:'short',day:'numeric',month:'short'})
- const shifted=new Intl.DateTimeFormat(lang,{timeZone:'Africa/Douala',weekday:'short',day:'numeric',month:'short'}).format(m.start)!==day.format(m.start)
+ const local=new Intl.DateTimeFormat(dateLocale(),{hour:'2-digit',minute:'2-digit',hourCycle:'h23'})
+ const day=new Intl.DateTimeFormat(dateLocale(),{weekday:'short',day:'numeric',month:'short'})
+ const shifted=new Intl.DateTimeFormat(dateLocale(),{timeZone:'Africa/Douala',weekday:'short',day:'numeric',month:'short'}).format(m.start)!==day.format(m.start)
  if(m.start.getTimezoneOffset()===-60&&!shifted)return ''
  const range=local.format(m.start)+' – '+local.format(m.end)
  const value=shifted?day.format(m.start)+' · '+range:range
@@ -279,7 +293,7 @@ function localHours(m){
 function gatheringStrip(){
  const m=nextMeeting()
  const day=String(m.start.getUTCDate()).padStart(2,'0')
- const month=new Intl.DateTimeFormat(lang,{month:'short',timeZone:'Africa/Douala'}).format(m.start).replace(/\.$/,'')
+ const month=new Intl.DateTimeFormat(dateLocale(),{month:'short',timeZone:'Africa/Douala'}).format(m.start).replace(/\.$/,'')
  return `<section class="nextGathering"><div class="wrap nextGrid">
  <a class="nextDate" href="#rencontres"><span class="paperDate" aria-hidden="true"><b>${day}</b><span>${month}</span></span>
  <div><small class="subLabel ${m.active?'isNow':''}">${m.active?t('Rencontre en cours','Happening now'):t('Prochaine rencontre','Next gathering')}</small><h2><time datetime="${m.start.toISOString()}">${dateName(m.start,false)}</time></h2></div></a>
@@ -394,6 +408,13 @@ function closeMenus(keep=null,nav=false){
  $$('.group').forEach(g=>{if(g!==keep){g.querySelector('.dropbtn').setAttribute('aria-expanded','false');g.querySelector('.drop').hidden=true}})
  if(!nav){$('#nav').classList.remove('open');$('.burger').setAttribute('aria-expanded','false')}
 }
+function switchLanguage(id){
+ const draft=Array.from(document.querySelectorAll('#contactForm input,#contactForm textarea'),f=>[f.name,f.value])
+ window.explicitTranslation=route==='publications'&&id!=='auto'
+ lang=window.schoolLocale.select(id)
+ render(false)
+ for(const [name,val] of draft){const field=$('#contactForm')?.elements.namedItem(name);if(field)field.value=val}
+}
 function render(scroll=true){
  clearInterval(meetTimer)
  if(typeof resetReader==='function')resetReader()
@@ -421,7 +442,9 @@ function render(scroll=true){
  if(location.hash==='#ecole?fondateur')$('#fondateur')?.scrollIntoView({block:'center'})
  if(location.hash.includes('?vision'))$('#vision')?.scrollIntoView()
  refreshMotion()
+ window.localizePage?.()
 }
+window.addEventListener('gswg:enter',()=>{armCarousel();window.localizePage?.()})
 document.addEventListener('submit',e=>{
  if(e.target.id!=='contactForm')return
  e.preventDefault()
@@ -450,6 +473,7 @@ document.addEventListener('click',e=>{
   else window.scrollTo({top:0,behavior:'smooth'})
  }
  if(!act)return
+ if(act==='languages')return window.openSchoolLanguages(el,id=>switchLanguage(id))
  if(act==='lang'){window.explicitTranslation=route==='publications'&&id!=='auto';lang=window.schoolLocale.select(id);render(false)}
  if(act==='slide'){paused=true;changeSlide(+id)}
  if(act==='motion'){photoRequest++;paused=!paused;armCarousel()}
@@ -498,7 +522,7 @@ document.addEventListener('keydown',e=>{
 window.addEventListener('hashchange',()=>render())
 let mounted=false
 window.addEventListener('school:locale',({detail})=>{
- if(!mounted||detail===lang)return
+ if(!mounted||detail===lang&&!lexicon.approved[lang])return
  const hasContent=[...main.querySelectorAll('form input,form textarea')].some(input=>input.value)
  const inUse=readingTask||$('.postCard[data-chosen]')||$('#quickText')?.value||$('.translateBox .result')?.value||route==='studio'&&(quickFile||project)
  if(hasContent||inUse||box.open||Array.from(document.querySelectorAll('main audio,main video')).some(el=>!el.paused)){
